@@ -117,6 +117,11 @@ function makeTray(worker){const t=new THREE.Group();box(0,0,0,.52,.055,.34,0x9a6
 const helperA=makePerson(0x86b9a6,true);helperA.position.set(-2.6,0,-4.45);helperA.scale.setScalar(.96);scene.add(helperA);
 const helperB=makePerson(0xe6a66f,true);helperB.position.set(4.7,0,-4.45);helperB.scale.setScalar(.96);scene.add(helperB);
 const helperTrayA=makeTray(helperA),helperTrayB=makeTray(helperB);
+const deliveryTeam=[
+ {obj:server,home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle'},
+ {obj:helperA,home:new THREE.Vector3(-2.6,0,-4.45),tray:helperTrayA,target:null,phase:'idle'},
+ {obj:helperB,home:new THREE.Vector3(4.7,0,-4.45),tray:helperTrayB,target:null,phase:'idle'}
+];
 const baristaHat=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.13,12),M(0xfff5fa));baristaHat.position.set(0,1.31,0);barista.add(baristaHat);
 const hatPom=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xf2c5d8));hatPom.position.set(0,1.42,0);barista.add(hatPom);
 // Balcão de pastelaria, toldo às riscas e detalhes dourados.
@@ -187,11 +192,6 @@ let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.mul
 let touchX=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.abs(e.touches[0].clientX-e.touches[1].clientX);else touchX=e.touches[0].clientX},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){let d=Math.abs(e.touches[0].clientX-e.touches[1].clientX);if(pinch){camera.position.multiplyScalar(d>pinch?.99:1.01);camera.lookAt(0,0,0)}pinch=d}},{passive:true});
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){minute+=dt*.05;if(minute>=1440){minute=480;day++}spawnClock+=dt;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?25:(h>=12&&h<15)?23:(h>=17&&h<20)?27:45;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;let distance=d.length();if(distance<.16){c.status='seated';c.obj.userData.legs.forEach(l=>l.rotation.x=0);c.obj.position.y=0;if(selected===c)update()}else{d.normalize();const targetAngle=Math.atan2(d.x,d.z);let angle=targetAngle-c.obj.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));c.obj.rotation.y+=angle*Math.min(1,dt*9);const step=Math.min(distance,1.85*dt);c.obj.position.addScaledVector(d,step);c.walkPhase=(c.walkPhase||0)+dt*5.8;const swing=Math.sin(c.walkPhase)*.58;c.obj.userData.legs[0].rotation.x=swing;c.obj.userData.legs[1].rotation.x=-swing;c.obj.userData.torso.rotation.z=Math.sin(c.walkPhase*2)*.035}}else if(c.status==='preparing'){c.progress-=dt;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'||c.status==='serving'){c.wait+=dt*.035;if(c.wait>220){scene.remove(c.obj);customers=customers.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}
-const deliveryTeam=[
- {obj:server,home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle'},
- {obj:helperA,home:new THREE.Vector3(-2.6,0,-4.45),tray:helperTrayA,target:null,phase:'idle'},
- {obj:helperB,home:new THREE.Vector3(4.7,0,-4.45),tray:helperTrayB,target:null,phase:'idle'}
-];
 for(const worker of deliveryTeam){
  if(worker.phase==='idle'){
   const guest=customers.find(c=>c.status==='ready'&&!deliveryTeam.some(w=>w.target===c));
