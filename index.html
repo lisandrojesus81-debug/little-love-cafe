@@ -114,13 +114,14 @@ const barista=makePerson(0xf1b4cf,true);barista.position.set(0,.38,-6.65);barist
 const server=makePerson(0x9c83b9,true);server.position.set(2.4,0,-4.45);server.scale.setScalar(.96);scene.add(server);
 const tray=new THREE.Group();box(0,0,0,.52,.055,.34,0x9a6b55,tray);cyl(0,.12,0,.085,.12,0xfff0df,tray);cyl(.02,.19,0,.06,.035,0x9a5d77,tray);tray.position.set(0,1.02,.12);server.add(tray);tray.visible=false;
 function makeTray(worker){const t=new THREE.Group();box(0,0,0,.52,.055,.34,0x9a6b55,t);cyl(0,.12,0,.085,.12,0xfff0df,t);cyl(.02,.19,0,.06,.035,0x9a5d77,t);t.position.set(0,1.02,.12);worker.add(t);t.visible=false;return t}
-const helperA=makePerson(0x86b9a6,true);helperA.position.set(-2.6,0,-4.45);helperA.scale.setScalar(.96);scene.add(helperA);
-const helperB=makePerson(0xe6a66f,true);helperB.position.set(4.7,0,-4.45);helperB.scale.setScalar(.96);scene.add(helperB);
+const helperA=makePerson(0x86b9a6,true);helperA.position.set(-4.25,0,-3.65);helperA.scale.setScalar(1.18);scene.add(helperA);
+const helperB=makePerson(0xe6a66f,true);helperB.position.set(4.25,0,-3.65);helperB.scale.setScalar(1.18);scene.add(helperB);
 const helperTrayA=makeTray(helperA),helperTrayB=makeTray(helperB);
+for(const w of [helperA,helperB]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.12,12),M(0xfff5fa));cap.position.y=1.32;w.add(cap);const badge=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),M(0xffd98a));badge.position.set(0,.62,.24);w.add(badge)}
 const deliveryTeam=[
  {obj:server,home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle'},
- {obj:helperA,home:new THREE.Vector3(-2.6,0,-4.45),tray:helperTrayA,target:null,phase:'idle'},
- {obj:helperB,home:new THREE.Vector3(4.7,0,-4.45),tray:helperTrayB,target:null,phase:'idle'}
+ {obj:helperA,home:new THREE.Vector3(-4.25,0,-3.65),tray:helperTrayA,target:null,phase:'idle'},
+ {obj:helperB,home:new THREE.Vector3(4.25,0,-3.65),tray:helperTrayB,target:null,phase:'idle'}
 ];
 const baristaHat=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.13,12),M(0xfff5fa));baristaHat.position.set(0,1.31,0);barista.add(baristaHat);
 const hatPom=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xf2c5d8));hatPom.position.set(0,1.42,0);barista.add(hatPom);
