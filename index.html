@@ -69,7 +69,7 @@ button:disabled{opacity:.45}
 const $=id=>document.getElementById(id), mount=$('game');
 if(!window.THREE){$('start').innerHTML='<div class="startcard"><h1>Little Love Café</h1><p>Não foi possível carregar os gráficos 3D. Verifica a ligação à internet e tenta novamente.</p></div>';return}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf1dce8);scene.fog=new THREE.Fog(0xf1dce8,22,38);
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(11,13,16);camera.lookAt(0,0,0);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);function frameCafe(){if(innerWidth<800&&innerHeight>innerWidth){camera.position.set(0,26,35)}else{camera.position.set(11,13,16)}camera.lookAt(0,0,0)}frameCafe();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xfff0f8,0x927c9a,1.35));
 const sun=new THREE.DirectionalLight(0xffe1ef,1.35);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
@@ -169,10 +169,10 @@ function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],ava
 function status(s){return ({walking:'A caminho da mesa',seated:'Sentado · pronto para pedir',ordered:'Pedido recebido',preparing:'A preparar na cozinha…',ready:'Pronto — a equipa vai levar',serving:'Um funcionário está a caminho 🍽️'})[s]||s}
 function update(){ $('cash').textContent=cash;$('stars').textContent=stars;$('time').textContent=String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 $('panel').classList.toggle('show',!!selected||!!staffSelected);
-if(staffSelected){const w=staffSelected;const state=w.phase==='out'?'A entregar um pedido 🍽️':w.phase==='back'?'A regressar ao posto':w.active?'Disponível · à espera de pedidos':'Em pausa';$('panel').innerHTML=`<h2>👩‍🍳 ${w.label}</h2><div class="muted">Estado: <b>${state}</b></div><p class="muted">Toca no botão para dar uma ordem à tua equipa. Quando estiver a trabalhar, vai buscar pedidos prontos e entrega-os automaticamente nas mesas.</p><div class="actions" id="staffActions"></div>`;const a=$('staffActions');addButton(a,w.active?'⏸️ Pôr em pausa':'▶️ Começar a trabalhar',()=>{w.active=!w.active;toast(w.active?(w.label+' começou a trabalhar!'):(w.phase==='idle'?'A equipa entrou em pausa.':'Vai terminar a entrega e depois ficará em pausa.'));update()});addButton(a,'Fechar',()=>{staffSelected=null;update()});return}
+if(staffSelected){const w=staffSelected;const state=w.phase==='out'?'A entregar um pedido 🍽️':w.phase==='work'?'A preparar o serviço 👩‍🍳':w.phase==='assist'?'A dirigir-se ao posto':w.phase==='back'?'A regressar ao posto':w.active?'Disponível · à espera de pedidos':'Em pausa';$('panel').innerHTML=`<h2>👩‍🍳 ${w.label}</h2><div class="muted">Estado: <b>${state}</b></div><p class="muted">Toca no botão para dar uma ordem à tua equipa. Quando estiver a trabalhar, vai buscar pedidos prontos e entrega-os automaticamente nas mesas.</p><div class="actions" id="staffActions"></div>`;const a=$('staffActions');addButton(a,w.active?'⏸️ Pôr em pausa':'▶️ Começar a trabalhar',()=>{w.active=!w.active;toast(w.active?(w.label+' começou a trabalhar!'):(w.phase==='idle'?'A equipa entrou em pausa.':'Vai terminar a entrega e depois ficará em pausa.'));update()});addButton(a,'Fechar',()=>{staffSelected=null;update()});return}
 if(!selected){$('panel').innerHTML='';return}
 $('panel').innerHTML=`<h2>Cliente do café</h2><div class="muted">${status(selected.status)} · ${selected.food.icon} ${selected.food.name}</div><div style="margin-top:7px;font-weight:900;color:#76516f">Preço do pedido: ${selected.food.price}€</div><div class="muted">Custo de preparação: ${selected.food.cost}€ · Pagamento após a entrega</div><div class="muted" style="margin-top:6px">Paciência: ${Math.max(0,100-Math.floor(selected.wait))}%</div><div class="actions" id="customerActions"></div>`;
-let a=$('customerActions');if(selected.status==='seated'){addButton(a,'📝 Anotar pedido · '+selected.food.price+' moedas',()=>{selected.status='ordered';deliveryTeam.forEach(w=>{w.active=true;if(w.phase==='idle'&&!w.target){w.target=selected;w.phase='assist'}});toast('Pedido anotado! A equipa começou a trabalhar. ❤️');update()})}
+let a=$('customerActions');if(selected.status==='seated'){addButton(a,'📝 Anotar pedido · '+selected.food.price+'€',()=>{selected.status='ordered';deliveryTeam.forEach(w=>{w.active=true;if(w.phase==='idle'&&!w.target){w.target=selected;w.phase='assist';w.workTimer=0}});toast('Pedido anotado! A equipa está a preparar o serviço. ❤️');update()})}
 if(selected.status==='ordered'){addButton(a,'👩‍🍳 Ir para a cozinha',()=>openKitchen(selected))}
 if(selected.status==='ready'||selected.status==='serving'){let note=document.createElement('div');note.className='muted';note.style.marginTop='9px';note.textContent='A nossa funcionária está a tratar da entrega. ❤️';a.appendChild(note)}
 }
@@ -187,7 +187,7 @@ function openKitchen(customer){if(!customer||customer.status!=='ordered')return;
 function renderKitchen(customer){
  const step=customer.kitchenStep||0, ingredients=recipeIngredients[customer.food.name]||recipeIngredients['Espresso'];
  const picked=customer.kitchenPicked||[],work=customer.kitchenWork||0,toppings=customer.kitchenToppings||[];
- let html=`<div class="kdish"><div class="emoji">${customer.food.icon}</div><b>${customer.food.name}</b><div class="muted">Pedido do cliente · ${customer.food.cost} moedas em ingredientes · ${customer.food.price} moedas de venda</div></div>
+ let html=`<div class="kdish"><div class="emoji">${customer.food.icon}</div><b>${customer.food.name}</b><div class="muted">Pedido do cliente · ${customer.food.cost}€ em ingredientes · ${customer.food.price}€ de venda</div></div>
  <div class="ksteps"><div class="kstep ${step>0?'done':''}"><span class="num">${step>0?'✓':'1'}</span><b>Separar ingredientes</b></div><div class="kstep ${step>1?'done':''}"><span class="num">${step>1?'✓':'2'}</span><b>Preparar na bancada</b></div><div class="kstep ${step>2?'done':''}"><span class="num">${step>2?'✓':'3'}</span><b>Empratar e decorar</b></div></div>`;
  if(step===0){
  html+=`<div class="kstation"><h3>🥣 Escolhe os ingredientes</h3><p class="muted">Toca em cada ingrediente necessário para o colocar na bancada. Escolhe todos os quatro!</p><div class="kingredients">${ingredients.map(([icon,name],i)=>`<button class="kingredient ${picked.includes(i)?'selected':''}" data-ingredient="${i}"><span class="ki">${icon}</span>${name} ${picked.includes(i)?'✓':''}</button>`).join('')}</div><div class="kprogress"><span style="width:${picked.length/ingredients.length*100}%"></span></div><p class="kfootnote">${picked.length} de ${ingredients.length} ingredientes separados</p><button class="kbig" id="nextKitchen" ${picked.length!==ingredients.length?'disabled':''}>Levar à bancada →</button></div>`;
@@ -212,7 +212,7 @@ $('menuBtn').onclick=openBook;$('closeBook').onclick=()=>$('book').classList.rem
 $('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.name}</b><div class="muted">Custo ${f.cost}€ · Preço ao cliente <b>${f.price}€</b></div></div></div>`).join('');
 $('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
 $('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
-$('play').onclick=()=>{cash=Math.max(500,cash);$('start').style.display='none';gameStarted=true;spawn();spawn();spawn();update();toast('O café está aberto! Tens 500 moedas e uma equipa pronta para servir ❤️')};
+$('play').onclick=()=>{cash=Math.max(500,cash);$('start').style.display='none';gameStarted=true;spawn();spawn();spawn();update();toast('O café está aberto! Tens 500€ e uma equipa pronta para servir ❤️')};
 function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);const staffHits=ray.intersectObjects(deliveryTeam.map(w=>w.obj),true);if(staffHits.length){let root=staffHits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;const worker=deliveryTeam.find(w=>w.obj===root);if(worker){selected=null;staffSelected=worker;update();return}}let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){staffSelected=null;selected=c;update()}}}
 renderer.domElement.addEventListener('pointerdown',selectAt);
 let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.04:.96);camera.lookAt(0,0,0)},{passive:true});
@@ -225,10 +225,10 @@ for(const worker of deliveryTeam){
   if(guest){worker.target=guest;worker.phase='out';guest.status='serving';worker.tray.visible=true;if(selected===guest)update()}
  }
  if(worker.target){
-  const destination=worker.phase==='assist'?worker.station:worker.phase==='out'?new THREE.Vector3(tableSpots[worker.target.table][0],0,tableSpots[worker.target.table][1]+.65):worker.home;
+  const destination=worker.phase==='assist'||worker.phase==='work'?worker.station:worker.phase==='out'?new THREE.Vector3(tableSpots[worker.target.table][0],0,tableSpots[worker.target.table][1]+.65):worker.home;
   const delta=destination.clone().sub(worker.obj.position);delta.y=0;const dist=delta.length();
   if(dist<.2){
-   if(worker.phase==='assist'){worker.target=null;worker.phase='idle';worker.tray.visible=false;}
+   if(worker.phase==='assist'){worker.phase='work';worker.workTimer=4.5;worker.tray.visible=false;toast(worker.label+' está a preparar o pedido!');}
    else if(worker.phase==='out'){
     const guest=worker.target;cash+=guest.food.price;stars++;scene.remove(guest.obj);customers=customers.filter(v=>v!==guest);if(selected===guest)selected=null;toast('💶 Pagamento recebido! '+guest.food.price+'€ adicionados ao caixa. ✨');worker.phase='back';update();
    }else{worker.target=null;worker.phase='idle';worker.tray.visible=false}
@@ -236,11 +236,11 @@ for(const worker of deliveryTeam){
    delta.normalize();worker.obj.rotation.y=Math.atan2(delta.x,delta.z);worker.obj.position.addScaledVector(delta,Math.min(dist,2.65*dt));worker.obj.userData.legs[0].rotation.x=Math.sin(now*.012)*.48;worker.obj.userData.legs[1].rotation.x=-Math.sin(now*.012)*.48;
   }
  }
- worker.obj.userData.torso.rotation.z=Math.sin(now*.004+worker.home.x)*.035;
+ if(worker.phase==='work'){worker.workTimer-=dt;worker.obj.userData.torso.rotation.z=Math.sin(now*.025+worker.home.x)*.13;worker.obj.userData.head.rotation.x=Math.sin(now*.03)*.09;worker.obj.userData.legs[0].rotation.x=Math.sin(now*.03)*.12;worker.obj.userData.legs[1].rotation.x=-Math.sin(now*.03)*.12;if(worker.workTimer<=0){worker.phase='back';worker.obj.userData.head.rotation.x=0;}}else{worker.obj.userData.torso.rotation.z=Math.sin(now*.004+worker.home.x)*.035;worker.obj.userData.head.rotation.x=0;}
 }
 barista.userData.torso.rotation.z=Math.sin(now*.003)*.025;barista.userData.head.rotation.y=Math.sin(now*.0015)*.12;barista.userData.legs[0].rotation.x=Math.sin(now*.002)*.025;for(const c of customers){if(c.status==='walking'){c.obj.position.y=.025+Math.abs(Math.sin(c.walkPhase||0))*.035}else{c.obj.position.y=Math.sin(now*.002+c.table)*.012;c.obj.userData.torso.rotation.z=Math.sin(now*.002+c.table)*.012}}acc+=dt;if(acc>=1){acc-=1;update()}}renderer.render(scene,camera)}
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;frameCafe();camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(500,Number(s.cash)||0);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
 update();
 })();
