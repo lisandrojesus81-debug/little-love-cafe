@@ -152,7 +152,7 @@ for(const x of [-4.7,4.7]){const support=box(x,2.34,7.15,.09,1.1,.09,0xb985a1);s
 const shopSign=document.createElement('canvas');shopSign.width=1024;shopSign.height=256;
 const sg=shopSign.getContext('2d');sg.fillStyle='#fff5f7';sg.fillRect(0,0,1024,256);sg.strokeStyle='#c58fa7';sg.lineWidth=12;sg.strokeRect(12,12,1000,232);sg.fillStyle='#76516f';sg.textAlign='center';sg.font='bold 92px Georgia';sg.fillText('LITTLE LOVE CAFÉ',512,145);sg.font='38px Georgia';sg.fillText('coffee • cakes • little moments',512,205);
 const signTexture=new THREE.CanvasTexture(shopSign);signTexture.colorSpace=THREE.SRGBColorSpace;
-const signBoard=new THREE.Mesh(new THREE.BoxGeometry(5.8,.82,.16),M(0xfff5f7));signBoard.position.set(0,3.52,6.62);scene.add(signBoard);
+const shopSignBoard=new THREE.Mesh(new THREE.BoxGeometry(5.8,.82,.16),M(0xfff5f7));shopSignBoard.position.set(0,3.52,6.62);scene.add(shopSignBoard);
 const signFace=new THREE.Mesh(new THREE.PlaneGeometry(5.62,.68),new THREE.MeshBasicMaterial({map:signTexture}));signFace.position.set(0,3.52,6.535);scene.add(signFace);
 
 const doorSign=new THREE.Group();doorSign.position.set(0,2.85,entryZ);scene.add(doorSign);
