@@ -118,7 +118,7 @@ box(-5,.75,-5.7,2.3,1.5,1.4,0x88718e);box(-5,1.53,-5.7,2.35,.13,1.45,0x6d5576);
 box(4,.55,-5.9,2.2,1.1,1.2,0xffeaf2);box(4,1.15,-5.9,2.2,.12,1.2,0xa87591);
 function plant(x,z){cyl(x,.35,z,.3,.65,0xd7a0ad);let l=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),M(0x79a77e));l.position.set(x,.85,z);l.scale.y=1.3;scene.add(l)}
 plant(-7,5);plant(7,5);plant(-7,-4);plant(7,-4);
-let tableSpots=[[-4,-1],[0,0],[4,-1],[-4,3],[0,4],[4,3],[-6,1],[6,1]];
+let tableSpots=[[-4,-1],[0,0],[4,-1],[-4,3],[0,4],[4,3],[-6,1],[6,1],[-6,-3.35],[-2,-3.35],[2,-3.35],[6,-3.35]];
 function makeTable(x,z){cyl(x,.72,z,.62,.14,0xe5b7cc);cyl(x,.36,z,.09,.65,0xa87591);for(let a=0;a<4;a++){let q=a*Math.PI/2;box(x+Math.cos(q)*.86,.34,z+Math.sin(q)*.86,.32,.65,.32,0xb982a0)}}
 tableSpots.forEach(p=>makeTable(...p));
 // Tapetes redondos, centros florais e molduras em arco para suavizar o espaço.
