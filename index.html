@@ -45,6 +45,7 @@ button:disabled{opacity:.45}
 
 
 @media(min-width:800px){.top{left:20px;right:20px}.panel{left:auto;right:20px;bottom:90px;width:340px}.hint{top:72px}}
+#stock{position:absolute;inset:0;background:#263a32bb;display:none;align-items:center;justify-content:center;padding:14px;z-index:7}#stock.show{display:flex}.stockcard{width:min(520px,100%);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#fffaf0,#f6e8d8);border:2px solid #fff;border-radius:24px;padding:17px;box-shadow:0 20px 60px #17271d66}.stockhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.stockgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}.stockitem{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px;background:#fff;border:1px solid #eadbc8;border-radius:13px;font-size:12px}.stockitem button{padding:8px 9px;font-size:11px;white-space:nowrap}.stockitem.low{border-color:#e3a18f;background:#fff1e9}.stocksummary{background:#e8f0df;border-radius:12px;padding:10px;font-size:12px;margin-top:9px;color:#405b43}@media(max-width:390px){.stockgrid{grid-template-columns:1fr}.pill{padding:7px 8px;font-size:11px}#bottom{gap:5px}#bottom button{padding:10px 11px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -59,11 +60,11 @@ button:disabled{opacity:.45}
 <div id="notice" class="notice"></div>
 <div id="panel" class="panel"></div>
 <div id="bottom">
- <button id="menuBtn">📖 Receitas</button><button class="alt" id="ordersBtn">📋 Pedidos <span id="orderCount">0</span></button><button class="alt" id="teamBtn">👩‍🍳 Equipa: ON</button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
+ <button id="menuBtn">📖 Receitas</button><button class="alt" id="ordersBtn">📋 Pedidos <span id="orderCount">0</span></button><button class="alt" id="stockBtn">📦 Stock</button><button class="alt" id="teamBtn">👩‍🍳 Equipa: ON</button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
 </div>
 <div id="kitchen"><div class="kcard"><div class="khead"><h2>👩‍🍳 A tua cozinha</h2><button class="alt" id="closeKitchen">Fechar</button></div><div id="kitchenContent"></div></div></div>
 <div id="book"><div class="bookcard"><h2>📖 Livro de receitas</h2><p class="muted">Cada receita tem ingredientes, tempo de preparação e preço de venda.</p><div id="recipes"></div><button class="alt" id="closeBook" style="width:100%;margin-top:12px">Fechar</button></div></div>
-<div id="orders"><div class="ordercard"><h2>📋 Lista de pedidos</h2><p class="muted">A equipa anota os pedidos nas mesas. Toca num pedido para o preparar.</p><div id="orderRows"></div><button class="alt" id="closeOrders" style="width:100%;margin-top:12px">Fechar</button></div></div>
+<div id="orders"><div class="ordercard"><h2>📋 Lista de pedidos</h2><p class="muted">A equipa anota os pedidos nas mesas. Toca num pedido para o preparar.</p><div id="orderRows"></div><button class="alt" id="closeOrders" style="width:100%;margin-top:12px">Fechar</button></div></div><div id="stock"><div class="stockcard"><div class="stockhead"><h2 style="margin:0;font: bold 22px Georgia,serif;color:#526b4c">📦 Despensa do café</h2><button class="alt" id="closeStock">Fechar</button></div><p class="muted">Compra ingredientes em pequenos lotes. Cada reposição acrescenta 5 unidades.</p><div class="stocksummary" id="stockSummary"></div><div class="stockgrid" id="stockGrid"></div></div></div>
 <div id="start"><div class="startcard"><div class="cup">☕🌷</div><h1>Little Love Café</h1><p>O teu pequeno café está prestes a abrir! Recebe clientes, prepara receitas deliciosas e transforma este cantinho num lugar especial.</p><p style="margin:8px 0;color:#9a6686"><b>🎁 Oferta de boas-vindas: 500 moedas para começares!</b></p><p><b>Um mundo pequenino, feito com carinho. ❤️</b></p><button id="play">ABRIR O CAFÉ</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
@@ -89,13 +90,25 @@ const path=new THREE.Mesh(new THREE.PlaneGeometry(3.35,15),M(0xe5cbbd));path.rot
 for(let x of [-1.72,1.72]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.035,15),M(0xc69f9e));edge.position.set(x,.025,14);scene.add(edge)}
 function shrub(x,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),M(i%2?0x648b67:0x789c70));b.position.set((i-2)*.34,.38+(i%2)*.12,(i%2)*.12);g.add(b)}g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g)}
 for(let z=9.5;z<=20;z+=2.5){shrub(-7.8,z,.85);shrub(7.8,z,.85)}
+// Árvores arredondadas, canteiros irregulares e pedras no caminho.
+function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.27*s,1.35*s,7),M(0x91694e));trunk.position.set(x,.67*s,z);trunk.castShadow=true;scene.add(trunk);for(const [dx,dy,dz,r,col] of [[0,1.55,0,.78,0x78a878],[-.42,1.38,.12,.55,0x8dbb86],[.4,1.43,-.1,.57,0x6f9b72],[0,1.92,.1,.53,0x9abd87]]){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1),M(col));crown.position.set(x+dx*s,dy*s,z+dz*s);crown.castShadow=true;scene.add(crown)}}
+tree(-6.5,17.4,1.18);tree(6.6,17.8,1.08);tree(-7,11.1,.78);tree(7,11.3,.82);
+function flowerPatch(x,z){for(let i=0;i<13;i++){const a=i*2.399,r=.25+Math.random()*.75,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.22,5),M(0x6e9a69));stem.position.set(px,.11,pz);scene.add(stem);blossom(px,.24,pz,[0xf1a9c5,0xffe0a6,0xc7b5e8,0xffffff][i%4])}}
+flowerPatch(-4.9,18.3);flowerPatch(4.8,18.4);flowerPatch(-6.1,13.2);flowerPatch(6.1,13.1);
+for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,.09,7),M(i%2?0xd9c4b0:0xe8d8c9));stone.position.set((i%2?.28:-.2),.07,8.2+i*1.65);stone.rotation.y=i*.4;scene.add(stone)}
+const pond=new THREE.Mesh(new THREE.CircleGeometry(1.05,32),new THREE.MeshStandardMaterial({color:0x83c5c6,roughness:.25,metalness:.08}));pond.scale.set(1.35,.72,1);pond.rotation.x=-Math.PI/2;pond.position.set(-4.7,.035,15.2);scene.add(pond);
+const pondEdge=new THREE.Mesh(new THREE.TorusGeometry(1.05,.13,8,32),M(0xd7c3a9));pondEdge.scale.set(1.35,.72,1);pondEdge.rotation.x=Math.PI/2;pondEdge.position.set(-4.7,.055,15.2);scene.add(pondEdge);
+function gardenBench(x,z){box(x,.48,z,1.65,.16,.48,0xb98561);for(let dx of [-.58,.58])box(x+dx,.23,z,.12,.48,.13,0x88604b);box(x,.83,z-.18,1.65,.56,.12,0xb98561)}
+gardenBench(4.6,15.1);
 for(let x of [-6,-4.5,-3,3,4.5,6]){const f=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),M(0xf0a9c5));f.position.set(x,.22,10+Math.abs(x)*.25);scene.add(f);const center=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),M(0xffdf8d));center.position.set(x,.34,10+Math.abs(x)*.25);scene.add(center)}
 for(let x of [-9,9]){box(x,.55,15,.16,1.1,13,0xb88a9d);for(let z=9;z<=21;z+=2)box(x,.95,z,.22,.85,.22,0xe8c5d6)}
 for(let x of [-2.15,2.15]){cyl(x,.75,20,.12,1.5,0xb7869e);cyl(x,1.55,20,.2,.12,0xe7c28e)}
 const gateArch=new THREE.Mesh(new THREE.TorusGeometry(2.15,.12,10,48,Math.PI),M(0xb7869e));gateArch.rotation.z=Math.PI;gateArch.position.set(0,1.5,20);scene.add(gateArch);
 for(let i=0;i<9;i++){const x=-1.8+i*.45;const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),M(i%2?0xf1a9c5:0xffe0a6));flower.position.set(x,2.9+Math.sin(i/8*Math.PI)*.25,20);scene.add(flower)}
-// tiled floor
-for(let x=-8;x<9;x+=2)for(let z=-7;z<8;z+=2)box(x,.012,z,1.96,.025,1.96,((x+z)/2)%2?0xffedf4:0xe9d2e1);
+// Pavimento em madeira quente: menos padrão de grelha, mais cabana acolhedora.
+const woodFloor=new THREE.Mesh(new THREE.PlaneGeometry(16.7,14.7),M(0xc99f91));woodFloor.rotation.x=-Math.PI/2;woodFloor.position.set(0,.018,-.1);woodFloor.receiveShadow=true;scene.add(woodFloor);
+for(let z=-7;z<7;z+=.72){const seam=new THREE.Mesh(new THREE.BoxGeometry(16.55,.012,.018),M(0xb9877c));seam.position.set(0,.028,z);scene.add(seam)}
+for(let z=-6.7;z<7;z+=1.44)for(let x=-7.8;x<8;x+=3.3)box(x,.032,z,.025,.014,.68,0xb9877c);
 // walls, windows, counter and kitchen
 box(0,1.55,-7.7,17,.15,.25,0xb985a1);box(-8.4,1.45,-1,.25,2.9,13.5,0xc99bb0);box(8.4,1.45,-1,.25,2.9,13.5,0xc99bb0);
 box(0,1.2,-7.6,17,2.4,.22,0xe8c5d6);
@@ -173,14 +186,20 @@ for(let x of [.8,1.35,1.9]){cyl(x,1.34,-5.45,.16,.22,0xfff5f2);cyl(x,1.47,-5.45,
 // Flores e pequenos corações decorativos.
 function blossom(x,y,z,color){for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(color));p.position.set(x+Math.cos(a)*.12,y,z+Math.sin(a)*.12);scene.add(p)}let mid=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0xffdf8d));mid.position.set(x,y,z);scene.add(mid)}
 for(let p of [[-7,1.5,0xf1a9c5],[7,1.5,0xf1a9c5],[-5,1.7,0xffe0a6],[5,1.7,0xffe0a6]])blossom(p[0],p[1],-7.25,p[2]);
-let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staffSelected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false,orderQueue=[];
+let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staffSelected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false,orderQueue=[],rushMode=false;
 const foods=[
 {name:'Espresso',icon:'☕',cost:2,price:5,seconds:5},{name:'Americano',icon:'☕',cost:2,price:6,seconds:5},{name:'Cappuccino',icon:'🥛',cost:3,price:7,seconds:7},{name:'Café latte',icon:'☕',cost:3,price:8,seconds:7},{name:'Mocha',icon:'🍫',cost:4,price:9,seconds:8},{name:'Macchiato',icon:'☕',cost:2,price:6,seconds:5},
 {name:'Café gelado',icon:'🧋',cost:3,price:8,seconds:7},{name:'Chá',icon:'🍵',cost:2,price:5,seconds:5},{name:'Chocolate quente',icon:'🍫',cost:3,price:7,seconds:7},{name:'Limonada',icon:'🍋',cost:2,price:6,seconds:6},{name:'Sumo de laranja',icon:'🍊',cost:3,price:7,seconds:6},
 {name:'Croissant',icon:'🥐',cost:2,price:6,seconds:5},{name:'Pain au chocolat',icon:'🥐',cost:3,price:7,seconds:6},{name:'Muffin',icon:'🧁',cost:3,price:8,seconds:7},{name:'Bolo de morango',icon:'🍰',cost:3,price:9,seconds:8},{name:'Cheesecake',icon:'🍰',cost:4,price:10,seconds:9},{name:'Cookie',icon:'🍪',cost:2,price:5,seconds:5},{name:'Panquecas',icon:'🥞',cost:4,price:10,seconds:9},
 {name:'Sanduíche',icon:'🥪',cost:4,price:10,seconds:9},{name:'Tosta de queijo',icon:'🧀',cost:3,price:8,seconds:7},{name:'Tosta mista',icon:'🥪',cost:4,price:9,seconds:8},{name:'Salada fresca',icon:'🥗',cost:4,price:11,seconds:9}
 ];
-function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),1900)}
+function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),2600)}
+function updateRushMode(){
+ const pending=orderQueue.filter(c=>customers.includes(c)&&['ordered','preparing','ready','serving'].includes(c.status)).length;
+ if(!rushMode&&pending>10){rushMode=true;toast('🚨 Hora de ponta! A equipa assumiu a preparação automática!')}
+ else if(rushMode&&pending<=5){rushMode=false;toast('💗 A fila acalmou. A equipa voltou ao serviço normal.')}
+ if(rushMode){for(const guest of customers){if(guest.status==='ordered'&&!guest.autoPrepStarted){if(!hasRecipeStock(guest)){guest.stockBlocked=true;continue}if(!consumeRecipeStock(guest))continue;guest.autoPrepStarted=true;guest.stockBlocked=false;guest.status='preparing';guest.progress=Math.max(5,guest.food.seconds*1.5)}}}
+}
 function freeSpot(){return tableSpots.findIndex((p,i)=>!customers.some(c=>c.table===i))}
 function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],available=foods.filter(f=>!customers.some(c=>c.food.name===f.name)),food=available[Math.floor(Math.random()*available.length)]||foods[Math.floor(Math.random()*foods.length)];let c={table:spot,food,status:'walking',wait:0,progress:0,assignedWorker:null,obj:makePerson(palette[Math.floor(Math.random()*palette.length)])};c.obj.position.set((Math.random()-.5)*1.35,0,19.5+Math.random()*1.8);scene.add(c.obj);c.target=new THREE.Vector3(p[0],0,p[1]+.2);customers.push(c)}
 function status(s){return ({walking:'A entrar no café',seated:'Sentado · à espera da equipa',ordered:'Pedido anotado · aguarda preparação',preparing:'A preparar na cozinha…',ready:'Pronto — a equipa vai levar',serving:'Um funcionário está a caminho 🍽️'})[s]||s}
@@ -200,6 +219,20 @@ const recipeIngredients={
  'Croissant':[['🥐','Massa'],['🧈','Manteiga'],['🥚','Ovo'],['🍓','Morangos']], 'Pain au chocolat':[['🥐','Massa folhada'],['🍫','Chocolate'],['🧈','Manteiga'],['🥚','Ovo']], 'Muffin':[['🧁','Massa'],['🥚','Ovo'],['🫐','Mirtilos'],['🥛','Leite']], 'Bolo de morango':[['🍓','Morangos'],['🍰','Massa de bolo'],['🥚','Ovos'],['🥛','Natas']], 'Cheesecake':[['🧀','Queijo creme'],['🍪','Bolacha'],['🥚','Ovo'],['🍋','Limão']], 'Cookie':[['🍪','Massa de cookie'],['🍫','Pepitas'],['🧈','Manteiga'],['🥚','Ovo']], 'Panquecas':[['🥞','Massa'],['🥚','Ovos'],['🥛','Leite'],['🍓','Fruta']],
  'Sanduíche':[['🍞','Pão'],['🧀','Queijo'],['🥬','Alface'],['🍅','Tomate']], 'Tosta de queijo':[['🍞','Pão'],['🧀','Queijo'],['🧈','Manteiga'],['🌿','Orégãos']], 'Tosta mista':[['🍞','Pão'],['🧀','Queijo'],['🥓','Fiambre'],['🧈','Manteiga']], 'Salada fresca':[['🥬','Alface'],['🍅','Tomate'],['🥒','Pepino'],['🧀','Queijo']]
 };
+const ingredientNames=[...new Set(Object.values(recipeIngredients).flat().map(x=>x[1]))];
+const stock=Object.fromEntries(ingredientNames.map(n=>[n,12]));
+const ingredientUnitCost=2;
+function ingredientsFor(customer){return recipeIngredients[customer.food.name]||recipeIngredients['Espresso']}
+function hasRecipeStock(customer){return ingredientsFor(customer).every(([,name])=>(stock[name]||0)>0)}
+function consumeRecipeStock(customer){if(!hasRecipeStock(customer))return false;for(const [,name] of ingredientsFor(customer))stock[name]--;return true}
+function renderStock(){
+ const total=Object.values(stock).reduce((a,b)=>a+b,0),low=Object.values(stock).filter(v=>v<=3).length;
+ $('stockSummary').textContent='Unidades disponíveis: '+total+' · Ingredientes quase esgotados: '+low+' · Reposição: 5 unidades por 10€';
+ $('stockGrid').innerHTML=ingredientNames.map(name=>{const qty=stock[name]||0;return '<div class="stockitem '+(qty<=3?'low':'')+'"><div><b>'+name+'</b><div class="muted">Stock: '+qty+'</div></div><button data-restock="'+name+'">+5 · 10€</button></div>'}).join('');
+ document.querySelectorAll('[data-restock]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.restock,cost=ingredientUnitCost*5;if(cash<cost){toast('Não tens dinheiro suficiente para esta reposição.');return}cash-=cost;stock[name]=(stock[name]||0)+5;renderStock();update();toast('Despensa reabastecida: '+name+' +5!')});
+}
+function openStock(){$('stock').classList.add('show');renderStock()}
+$('stockBtn').onclick=openStock;$('closeStock').onclick=()=>$('stock').classList.remove('show');
 function openKitchen(customer){if(!customer||customer.status!=='ordered')return;customer.kitchenStep=0;customer.kitchenPicked=[];customer.kitchenWork=0;customer.kitchenToppings=[];$('kitchen').classList.add('show');renderKitchen(customer)}
 function renderKitchen(customer){
  const step=customer.kitchenStep||0, ingredients=recipeIngredients[customer.food.name]||recipeIngredients['Espresso'];
@@ -216,7 +249,7 @@ function renderKitchen(customer){
  $('kitchenContent').innerHTML=html+`<div class="kfooter"><button class="alt" id="cancelPrep">Voltar ao café</button></div><p class="kfootnote">Little Love Café · Cozinha da chef 💗</p>`;
  document.querySelectorAll('[data-ingredient]').forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.ingredient);customer.kitchenPicked=picked.includes(i)?picked.filter(x=>x!==i):[...picked,i];renderKitchen(customer)});
  document.querySelectorAll('[data-topping]').forEach(btn=>btn.onclick=()=>{const t=btn.dataset.topping;customer.kitchenToppings=toppings.includes(t)?toppings.filter(x=>x!==t):[...toppings,t];renderKitchen(customer)});
- const next=$('nextKitchen');if(next)next.onclick=()=>{if(picked.length!==ingredients.length)return;if(cash<customer.food.cost){toast('Não tens moedas suficientes para os ingredientes.');return}cash-=customer.food.cost;customer.kitchenStep=1;renderKitchen(customer);update()};
+ const next=$('nextKitchen');if(next)next.onclick=()=>{if(picked.length!==ingredients.length)return;if(cash<customer.food.cost){toast('Não tens moedas suficientes para os ingredientes.');return}if(!hasRecipeStock(customer)){toast('Faltam ingredientes! Abre a despensa e reabastece o stock.');openStock();return}if(!consumeRecipeStock(customer))return;cash-=customer.food.cost;customer.kitchenStep=1;renderKitchen(customer);update()};
  const mix=$('mixKitchen');if(mix)mix.onclick=()=>{if(work>=5)return;customer.kitchenWork=work+1;renderKitchen(customer)};
  const toPlate=$('toPlate');if(toPlate)toPlate.onclick=()=>{customer.kitchenStep=2;renderKitchen(customer)};
  const finish=$('finishKitchen');if(finish)finish.onclick=()=>{if(!toppings.length)return;customer.status='ready';$('kitchen').classList.remove('show');toast('Que prato lindo! A funcionária vai entregar. ❤️');if(selected===customer)update()};
@@ -232,7 +265,7 @@ $('teamBtn').onclick=()=>{const on=deliveryTeam.some(w=>!w.active);deliveryTeam.
 $('menuBtn').onclick=openBook;$('closeBook').onclick=()=>$('book').classList.remove('show');
 $('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.name}</b><div class="muted">Custo ${f.cost}€ · Preço ao cliente <b>${f.price}€</b></div></div></div>`).join('');
 $('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
-$('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
+$('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought,stock}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
 $('play').onclick=()=>{cash=Math.max(500,cash);$('start').style.display='none';gameStarted=true;spawn();spawn();spawn();update();toast('O café está aberto! Tens 500€ e uma equipa pronta para servir ❤️')};
 function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);const staffHits=ray.intersectObjects(deliveryTeam.map(w=>w.obj),true);if(staffHits.length){let root=staffHits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;const worker=deliveryTeam.find(w=>w.obj===root);if(worker){selected=null;staffSelected=worker;update();return}}let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){staffSelected=null;selected=c;update()}}}
 renderer.domElement.addEventListener('pointerdown',selectAt);
@@ -265,10 +298,10 @@ for(const worker of deliveryTeam){
   if(worker.workTimer<=0){const guest=worker.target;if(guest&&customers.includes(guest)&&guest.status==='seated'){guest.status='ordered';if(!orderQueue.includes(guest))orderQueue.push(guest);toast('📋 Pedido da mesa '+(guest.table+1)+' anotado: '+guest.food.name+'!');update()}worker.phase='returning';worker.obj.userData.head.rotation.x=0;}
  }else{worker.obj.userData.torso.rotation.z=Math.sin(now*.004+worker.home.x)*.035;worker.obj.userData.head.rotation.x=0;}
 }
-barista.userData.torso.rotation.z=Math.sin(now*.003)*.025;barista.userData.head.rotation.y=Math.sin(now*.0015)*.12;barista.userData.legs[0].rotation.x=Math.sin(now*.002)*.025;for(const c of customers){if(c.status==='walking'){c.obj.position.y=.025+Math.abs(Math.sin(c.walkPhase||0))*.035}else{c.obj.position.y=Math.sin(now*.002+c.table)*.012;c.obj.userData.torso.rotation.z=Math.sin(now*.002+c.table)*.012}}acc+=dt;if(acc>=1){acc-=1;update()}}renderer.render(scene,camera)}
+barista.userData.torso.rotation.z=Math.sin(now*.003)*.025;barista.userData.head.rotation.y=Math.sin(now*.0015)*.12;barista.userData.legs[0].rotation.x=Math.sin(now*.002)*.025;for(const c of customers){if(c.status==='walking'){c.obj.position.y=.025+Math.abs(Math.sin(c.walkPhase||0))*.035}else{c.obj.position.y=Math.sin(now*.002+c.table)*.012;c.obj.userData.torso.rotation.z=Math.sin(now*.002+c.table)*.012}}updateRushMode();acc+=dt;if(acc>=1){acc-=1;update()}}renderer.render(scene,camera)}
 updateSky();requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;frameCafe();camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(500,Number(s.cash)||0);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
+try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(500,Number(s.cash)||0);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;if(s.stock)for(const name of ingredientNames)stock[name]=Number(s.stock[name]??stock[name]);}}catch(e){}
 update();
 })();
 </script>
