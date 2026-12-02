@@ -41,6 +41,7 @@ button:disabled{opacity:.45}
 .kbig{width:100%;min-height:58px;font-size:16px;margin-top:10px}
 .kplate{min-height:95px;border-radius:50%;width:145px;margin:12px auto;background:radial-gradient(circle,#fff 0 52%,#ead4df 53% 62%,#fff 63%);display:grid;place-items:center;font-size:43px;box-shadow:0 6px 16px #67455a22}
 .kfootnote{text-align:center;font-size:12px;color:#806a7d;margin-top:9px}
+#orders{position:absolute;inset:0;background:#1d3028aa;display:none;align-items:center;justify-content:center;padding:16px;z-index:4}#orders.show{display:flex}.ordercard{background:#fff5e7;border-radius:22px;padding:18px;width:min(440px,100%);max-height:82vh;overflow:auto}.orderrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #e8dfd2}.orderrow:last-child{border:0}.orderrow button{padding:9px 11px;white-space:nowrap}
 
 
 @media(min-width:800px){.top{left:20px;right:20px}.panel{left:auto;right:20px;bottom:90px;width:340px}.hint{top:72px}}
@@ -58,10 +59,11 @@ button:disabled{opacity:.45}
 <div id="notice" class="notice"></div>
 <div id="panel" class="panel"></div>
 <div id="bottom">
- <button id="menuBtn">📖 Receitas</button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
+ <button id="menuBtn">📖 Receitas</button><button class="alt" id="ordersBtn">📋 Pedidos <span id="orderCount">0</span></button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
 </div>
 <div id="kitchen"><div class="kcard"><div class="khead"><h2>👩‍🍳 A tua cozinha</h2><button class="alt" id="closeKitchen">Fechar</button></div><div id="kitchenContent"></div></div></div>
 <div id="book"><div class="bookcard"><h2>📖 Livro de receitas</h2><p class="muted">Cada receita tem ingredientes, tempo de preparação e preço de venda.</p><div id="recipes"></div><button class="alt" id="closeBook" style="width:100%;margin-top:12px">Fechar</button></div></div>
+<div id="orders"><div class="ordercard"><h2>📋 Lista de pedidos</h2><p class="muted">A equipa anota os pedidos nas mesas. Toca num pedido para o preparar.</p><div id="orderRows"></div><button class="alt" id="closeOrders" style="width:100%;margin-top:12px">Fechar</button></div></div>
 <div id="start"><div class="startcard"><div class="cup">☕🌷</div><h1>Little Love Café</h1><p>O teu pequeno café está prestes a abrir! Recebe clientes, prepara receitas deliciosas e transforma este cantinho num lugar especial.</p><p style="margin:8px 0;color:#9a6686"><b>🎁 Oferta de boas-vindas: 500 moedas para começares!</b></p><p><b>Um mundo pequenino, feito com carinho. ❤️</b></p><button id="play">ABRIR O CAFÉ</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
@@ -71,12 +73,27 @@ if(!window.THREE){$('start').innerHTML='<div class="startcard"><h1>Little Love C
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf1dce8);scene.fog=new THREE.Fog(0xf1dce8,22,38);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);function frameCafe(){if(innerWidth<800&&innerHeight>innerWidth){camera.position.set(0,26,35)}else{camera.position.set(11,13,16)}camera.lookAt(0,0,0)}frameCafe();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xfff0f8,0x927c9a,1.35));
+const hemi=new THREE.HemisphereLight(0xfff0f8,0x927c9a,1.35);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe1ef,1.35);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const sunOrb=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,16),new THREE.MeshBasicMaterial({color:0xffd77e}));scene.add(sunOrb);
+const moonOrb=new THREE.Mesh(new THREE.SphereGeometry(.88,20,16),new THREE.MeshBasicMaterial({color:0xf4f0dc}));scene.add(moonOrb);
+const moonGlow=new THREE.PointLight(0xbac8ed,0,34);scene.add(moonGlow);
+function updateSky(){const h=minute/60,angle=(h-6)/12*Math.PI,daylight=Math.max(0,Math.sin(angle));const sunX=Math.cos(angle)*24,sunY=4+Math.sin(angle)*19;sunOrb.position.set(sunX,sunY,1);moonOrb.position.set(-sunX,Math.max(3,4-sunY+17),-1);sunOrb.visible=daylight>.035;moonOrb.visible=daylight<.72;sun.position.set(sunX*.55,Math.max(2,sunY),8);sun.intensity=.12+daylight*1.35;hemi.intensity=.35+daylight*1.05;moonGlow.position.copy(moonOrb.position);moonGlow.intensity=(1-daylight)*.55;const skyDay=new THREE.Color(0xb9d8e8),skyDusk=new THREE.Color(0xd99bb5),skyNight=new THREE.Color(0x202c49);let sky=daylight>.12?skyDusk.clone().lerp(skyDay,Math.min(1,daylight*1.5)):skyNight.clone().lerp(skyDusk,Math.max(0,daylight/.12));scene.background.copy(sky);scene.fog.color.copy(sky)}
 const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function box(x,y,z,a,b,c,col,par=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),M(col));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;par.add(o);return o}
 function cyl(x,y,z,r,h,col,par=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),M(col));o.position.set(x,y,z);o.castShadow=true;par.add(o);return o}
 const floor= new THREE.Mesh(new THREE.PlaneGeometry(19,18),M(0xf2dce7));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// Jardim exterior e caminho de entrada.
+const garden=new THREE.Mesh(new THREE.PlaneGeometry(23,16),M(0x9fbd91));garden.rotation.x=-Math.PI/2;garden.position.set(0,-.035,15);garden.receiveShadow=true;scene.add(garden);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(3.35,15),M(0xe5cbbd));path.rotation.x=-Math.PI/2;path.position.set(0,.005,14);path.receiveShadow=true;scene.add(path);
+for(let x of [-1.72,1.72]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.035,15),M(0xc69f9e));edge.position.set(x,.025,14);scene.add(edge)}
+function shrub(x,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),M(i%2?0x648b67:0x789c70));b.position.set((i-2)*.34,.38+(i%2)*.12,(i%2)*.12);g.add(b)}g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g)}
+for(let z=9.5;z<=20;z+=2.5){shrub(-7.8,z,.85);shrub(7.8,z,.85)}
+for(let x of [-6,-4.5,-3,3,4.5,6]){const f=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),M(0xf0a9c5));f.position.set(x,.22,10+Math.abs(x)*.25);scene.add(f);const center=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),M(0xffdf8d));center.position.set(x,.34,10+Math.abs(x)*.25);scene.add(center)}
+for(let x of [-9,9]){box(x,.55,15,.16,1.1,13,0xb88a9d);for(let z=9;z<=21;z+=2)box(x,.95,z,.22,.85,.22,0xe8c5d6)}
+for(let x of [-2.15,2.15]){cyl(x,.75,20,.12,1.5,0xb7869e);cyl(x,1.55,20,.2,.12,0xe7c28e)}
+const gateArch=new THREE.Mesh(new THREE.TorusGeometry(2.15,.12,10,48,Math.PI),M(0xb7869e));gateArch.rotation.z=Math.PI;gateArch.position.set(0,1.5,20);scene.add(gateArch);
+for(let i=0;i<9;i++){const x=-1.8+i*.45;const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),M(i%2?0xf1a9c5:0xffe0a6));flower.position.set(x,2.9+Math.sin(i/8*Math.PI)*.25,20);scene.add(flower)}
 // tiled floor
 for(let x=-8;x<9;x+=2)for(let z=-7;z<8;z+=2)box(x,.012,z,1.96,.025,1.96,((x+z)/2)%2?0xffedf4:0xe9d2e1);
 // walls, windows, counter and kitchen
@@ -156,7 +173,7 @@ for(let x of [.8,1.35,1.9]){cyl(x,1.34,-5.45,.16,.22,0xfff5f2);cyl(x,1.47,-5.45,
 // Flores e pequenos corações decorativos.
 function blossom(x,y,z,color){for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(color));p.position.set(x+Math.cos(a)*.12,y,z+Math.sin(a)*.12);scene.add(p)}let mid=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0xffdf8d));mid.position.set(x,y,z);scene.add(mid)}
 for(let p of [[-7,1.5,0xf1a9c5],[7,1.5,0xf1a9c5],[-5,1.7,0xffe0a6],[5,1.7,0xffe0a6]])blossom(p[0],p[1],-7.25,p[2]);
-let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staffSelected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
+let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staffSelected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false,orderQueue=[];
 const foods=[
 {name:'Espresso',icon:'☕',cost:2,price:5,seconds:5},{name:'Americano',icon:'☕',cost:2,price:6,seconds:5},{name:'Cappuccino',icon:'🥛',cost:3,price:7,seconds:7},{name:'Café latte',icon:'☕',cost:3,price:8,seconds:7},{name:'Mocha',icon:'🍫',cost:4,price:9,seconds:8},{name:'Macchiato',icon:'☕',cost:2,price:6,seconds:5},
 {name:'Café gelado',icon:'🧋',cost:3,price:8,seconds:7},{name:'Chá',icon:'🍵',cost:2,price:5,seconds:5},{name:'Chocolate quente',icon:'🍫',cost:3,price:7,seconds:7},{name:'Limonada',icon:'🍋',cost:2,price:6,seconds:6},{name:'Sumo de laranja',icon:'🍊',cost:3,price:7,seconds:6},
@@ -165,14 +182,14 @@ const foods=[
 ];
 function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),1900)}
 function freeSpot(){return tableSpots.findIndex((p,i)=>!customers.some(c=>c.table===i))}
-function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],available=foods.filter(f=>!customers.some(c=>c.food.name===f.name)),food=available[Math.floor(Math.random()*available.length)]||foods[Math.floor(Math.random()*foods.length)];let c={table:spot,food,status:'walking',wait:0,progress:0,obj:makePerson(palette[Math.floor(Math.random()*palette.length)])};c.obj.position.set(-8,0,6.6);scene.add(c.obj);c.target=new THREE.Vector3(p[0],0,p[1]+.2);customers.push(c)}
-function status(s){return ({walking:'A caminho da mesa',seated:'Sentado · pronto para pedir',ordered:'Pedido recebido',preparing:'A preparar na cozinha…',ready:'Pronto — a equipa vai levar',serving:'Um funcionário está a caminho 🍽️'})[s]||s}
-function update(){ $('cash').textContent=cash;$('stars').textContent=stars;$('time').textContent=String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],available=foods.filter(f=>!customers.some(c=>c.food.name===f.name)),food=available[Math.floor(Math.random()*available.length)]||foods[Math.floor(Math.random()*foods.length)];let c={table:spot,food,status:'walking',wait:0,progress:0,assignedWorker:null,obj:makePerson(palette[Math.floor(Math.random()*palette.length)])};c.obj.position.set(0,0,20.8);scene.add(c.obj);c.target=new THREE.Vector3(p[0],0,p[1]+.2);customers.push(c)}
+function status(s){return ({walking:'A entrar no café',seated:'Sentado · à espera da equipa',ordered:'Pedido anotado · aguarda preparação',preparing:'A preparar na cozinha…',ready:'Pronto — a equipa vai levar',serving:'Um funcionário está a caminho 🍽️'})[s]||s}
+function update(){ $('cash').textContent=cash;$('stars').textContent=stars;$('time').textContent=String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');updateOrders();
 $('panel').classList.toggle('show',!!selected||!!staffSelected);
 if(staffSelected){const w=staffSelected;const state=w.phase==='out'?'A entregar um pedido 🍽️':w.phase==='work'?'A preparar o serviço 👩‍🍳':w.phase==='assist'?'A dirigir-se ao posto':w.phase==='back'?'A regressar ao posto':w.active?'Disponível · à espera de pedidos':'Em pausa';$('panel').innerHTML=`<h2>👩‍🍳 ${w.label}</h2><div class="muted">Estado: <b>${state}</b></div><p class="muted">Toca no botão para dar uma ordem à tua equipa. Quando estiver a trabalhar, vai buscar pedidos prontos e entrega-os automaticamente nas mesas.</p><div class="actions" id="staffActions"></div>`;const a=$('staffActions');addButton(a,w.active?'⏸️ Pôr em pausa':'▶️ Começar a trabalhar',()=>{w.active=!w.active;toast(w.active?(w.label+' começou a trabalhar!'):(w.phase==='idle'?'A equipa entrou em pausa.':'Vai terminar a entrega e depois ficará em pausa.'));update()});addButton(a,'Fechar',()=>{staffSelected=null;update()});return}
 if(!selected){$('panel').innerHTML='';return}
 $('panel').innerHTML=`<h2>Cliente do café</h2><div class="muted">${status(selected.status)} · ${selected.food.icon} ${selected.food.name}</div><div style="margin-top:7px;font-weight:900;color:#76516f">Preço do pedido: ${selected.food.price}€</div><div class="muted">Custo de preparação: ${selected.food.cost}€ · Pagamento após a entrega</div><div class="muted" style="margin-top:6px">Paciência: ${Math.max(0,100-Math.floor(selected.wait))}%</div><div class="actions" id="customerActions"></div>`;
-let a=$('customerActions');if(selected.status==='seated'){addButton(a,'📝 Anotar pedido · '+selected.food.price+'€',()=>{selected.status='ordered';deliveryTeam.forEach(w=>{w.active=true;if(w.phase==='idle'&&!w.target){w.target=selected;w.phase='assist';w.workTimer=0}});toast('Pedido anotado! A equipa está a preparar o serviço. ❤️');update()})}
+let a=$('customerActions');if(selected.status==='seated'){let note=document.createElement('div');note.className='muted';note.style.marginTop='8px';note.textContent='A equipa vai à tua mesa anotar este pedido automaticamente.';a.appendChild(note)}
 if(selected.status==='ordered'){addButton(a,'👩‍🍳 Ir para a cozinha',()=>openKitchen(selected))}
 if(selected.status==='ready'||selected.status==='serving'){let note=document.createElement('div');note.className='muted';note.style.marginTop='9px';note.textContent='A nossa funcionária está a tratar da entrega. ❤️';a.appendChild(note)}
 }
@@ -208,6 +225,9 @@ function renderKitchen(customer){
 $('closeKitchen').onclick=()=>$('kitchen').classList.remove('show');
 function addButton(parent,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.appendChild(b)}
 function openBook(){$('book').classList.add('show')}
+function updateOrders(){const active=orderQueue.filter(c=>customers.includes(c));$('orderCount').textContent=active.length;if(!$('orders').classList.contains('show'))return;const host=$('orderRows');host.innerHTML='';if(!active.length){host.innerHTML='<p class="muted">Ainda não há pedidos anotados. Quando a equipa estiver a trabalhar, vai às mesas automaticamente. ❤️</p>';return}for(const c of active){const row=document.createElement('div');row.className='orderrow';const info=document.createElement('div');info.innerHTML='<b>'+c.food.icon+' '+c.food.name+'</b><div class="muted">Mesa '+(c.table+1)+' · '+status(c.status)+' · '+c.food.price+'€</div>';const btn=document.createElement('button');btn.textContent=c.status==='ordered'?'Preparar':'Ver mesa';btn.onclick=()=>{$('orders').classList.remove('show');selected=c;staffSelected=null;if(c.status==='ordered')openKitchen(c);update()};row.append(info,btn);host.appendChild(row)}}
+function openOrders(){$('orders').classList.add('show');updateOrders()}
+$('ordersBtn').onclick=openOrders;$('closeOrders').onclick=()=>$('orders').classList.remove('show');
 $('menuBtn').onclick=openBook;$('closeBook').onclick=()=>$('book').classList.remove('show');
 $('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.name}</b><div class="muted">Custo ${f.cost}€ · Preço ao cliente <b>${f.price}€</b></div></div></div>`).join('');
 $('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
@@ -218,28 +238,34 @@ renderer.domElement.addEventListener('pointerdown',selectAt);
 let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.04:.96);camera.lookAt(0,0,0)},{passive:true});
 let touchX=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.abs(e.touches[0].clientX-e.touches[1].clientX);else touchX=e.touches[0].clientX},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){let d=Math.abs(e.touches[0].clientX-e.touches[1].clientX);if(pinch){camera.position.multiplyScalar(d>pinch?.99:1.01);camera.lookAt(0,0,0)}pinch=d}},{passive:true});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){minute+=dt*.05;if(minute>=1440){minute=480;day++}spawnClock+=dt;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?25:(h>=12&&h<15)?23:(h>=17&&h<20)?27:45;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;let distance=d.length();if(distance<.16){c.status='seated';c.obj.userData.legs.forEach(l=>l.rotation.x=0);c.obj.position.y=0;if(selected===c)update()}else{d.normalize();const targetAngle=Math.atan2(d.x,d.z);let angle=targetAngle-c.obj.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));c.obj.rotation.y+=angle*Math.min(1,dt*9);const step=Math.min(distance,1.85*dt);c.obj.position.addScaledVector(d,step);c.walkPhase=(c.walkPhase||0)+dt*5.8;const swing=Math.sin(c.walkPhase)*.58;c.obj.userData.legs[0].rotation.x=swing;c.obj.userData.legs[1].rotation.x=-swing;c.obj.userData.torso.rotation.z=Math.sin(c.walkPhase*2)*.035}}else if(c.status==='preparing'){c.progress-=dt;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'||c.status==='serving'){c.wait+=dt*.035;if(c.wait>220){scene.remove(c.obj);customers=customers.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){minute+=dt*.05;updateSky();if(minute>=1440){minute=480;day++}spawnClock+=dt;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?25:(h>=12&&h<15)?23:(h>=17&&h<20)?27:45;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;let distance=d.length();if(distance<.16){c.status='seated';c.obj.userData.legs.forEach(l=>l.rotation.x=0);c.obj.position.y=0;if(selected===c)update()}else{d.normalize();const targetAngle=Math.atan2(d.x,d.z);let angle=targetAngle-c.obj.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));c.obj.rotation.y+=angle*Math.min(1,dt*9);const step=Math.min(distance,1.85*dt);c.obj.position.addScaledVector(d,step);c.walkPhase=(c.walkPhase||0)+dt*5.8;const swing=Math.sin(c.walkPhase)*.58;c.obj.userData.legs[0].rotation.x=swing;c.obj.userData.legs[1].rotation.x=-swing;c.obj.userData.torso.rotation.z=Math.sin(c.walkPhase*2)*.035}}else if(c.status==='preparing'){c.progress-=dt;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'||c.status==='serving'){c.wait+=dt*.035;if(c.wait>220){scene.remove(c.obj);customers=customers.filter(x=>x!==c);orderQueue=orderQueue.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}
 for(const worker of deliveryTeam){
  if(worker.phase==='idle'&&worker.active){
-  const guest=customers.find(c=>c.status==='ready'&&!deliveryTeam.some(w=>w.target===c));
-  if(guest){worker.target=guest;worker.phase='out';guest.status='serving';worker.tray.visible=true;if(selected===guest)update()}
+  const readyGuest=customers.find(c=>c.status==='ready'&&!deliveryTeam.some(w=>w.target===c));
+  const waitingGuest=customers.find(c=>c.status==='seated'&&!c.assignedWorker);
+  if(readyGuest){worker.target=readyGuest;worker.phase='out';readyGuest.status='serving';worker.tray.visible=true;if(selected===readyGuest)update()}
+  else if(waitingGuest){worker.target=waitingGuest;waitingGuest.assignedWorker=worker;worker.phase='taking';worker.tray.visible=false;}
  }
  if(worker.target){
-  const destination=worker.phase==='assist'||worker.phase==='work'?worker.station:worker.phase==='out'?new THREE.Vector3(tableSpots[worker.target.table][0],0,tableSpots[worker.target.table][1]+.65):worker.home;
+  const guest=worker.target;
+  const destination=worker.phase==='taking'||worker.phase==='takingWork'||worker.phase==='out'?new THREE.Vector3(tableSpots[guest.table][0],0,tableSpots[guest.table][1]+.65):worker.home;
   const delta=destination.clone().sub(worker.obj.position);delta.y=0;const dist=delta.length();
-  if(dist<.2){
-   if(worker.phase==='assist'){worker.phase='work';worker.workTimer=4.5;worker.tray.visible=false;toast(worker.label+' está a preparar o pedido!');}
+  if(dist<.24){
+   if(worker.phase==='taking'){worker.phase='takingWork';worker.workTimer=2.8;toast(worker.label+' chegou à mesa '+(guest.table+1)+' para anotar o pedido.');}
    else if(worker.phase==='out'){
-    const guest=worker.target;cash+=guest.food.price;stars++;scene.remove(guest.obj);customers=customers.filter(v=>v!==guest);if(selected===guest)selected=null;toast('💶 Pagamento recebido! '+guest.food.price+'€ adicionados ao caixa. ✨');worker.phase='back';update();
-   }else if(worker.phase==='work'){}else{worker.target=null;worker.phase='idle';worker.tray.visible=false}
+    cash+=guest.food.price;stars++;scene.remove(guest.obj);customers=customers.filter(v=>v!==guest);orderQueue=orderQueue.filter(v=>v!==guest);if(selected===guest)selected=null;toast('💶 Pagamento recebido! '+guest.food.price+'€ adicionados ao caixa. ✨');worker.phase='back';update();
+   }else if(worker.phase==='back'){worker.target=null;worker.phase='idle';worker.tray.visible=false;}
   }else{
-   delta.normalize();worker.obj.rotation.y=Math.atan2(delta.x,delta.z);worker.obj.position.addScaledVector(delta,Math.min(dist,2.65*dt));worker.obj.userData.legs[0].rotation.x=Math.sin(now*.012)*.48;worker.obj.userData.legs[1].rotation.x=-Math.sin(now*.012)*.48;
+   delta.normalize();worker.obj.rotation.y=Math.atan2(delta.x,delta.z);worker.obj.position.addScaledVector(delta,Math.min(dist,2.15*dt));const swing=Math.sin(now*.012)*.48;worker.obj.userData.legs[0].rotation.x=swing;worker.obj.userData.legs[1].rotation.x=-swing;
   }
  }
- if(worker.phase==='work'){worker.workTimer-=dt;worker.obj.userData.torso.rotation.z=Math.sin(now*.025+worker.home.x)*.13;worker.obj.userData.head.rotation.x=Math.sin(now*.03)*.09;worker.obj.userData.legs[0].rotation.x=Math.sin(now*.03)*.12;worker.obj.userData.legs[1].rotation.x=-Math.sin(now*.03)*.12;if(worker.workTimer<=0){worker.phase='back';worker.obj.userData.head.rotation.x=0;}}else{worker.obj.userData.torso.rotation.z=Math.sin(now*.004+worker.home.x)*.035;worker.obj.userData.head.rotation.x=0;}
+ if(worker.phase==='takingWork'){
+  worker.workTimer-=dt;worker.obj.userData.torso.rotation.z=Math.sin(now*.025+worker.home.x)*.13;worker.obj.userData.head.rotation.x=Math.sin(now*.03)*.09;
+  if(worker.workTimer<=0){const guest=worker.target;if(guest&&customers.includes(guest)&&guest.status==='seated'){guest.status='ordered';if(!orderQueue.includes(guest))orderQueue.push(guest);toast('📋 Pedido da mesa '+(guest.table+1)+' anotado: '+guest.food.name+'!');update()}worker.phase='back';worker.obj.userData.head.rotation.x=0;}
+ }else{worker.obj.userData.torso.rotation.z=Math.sin(now*.004+worker.home.x)*.035;worker.obj.userData.head.rotation.x=0;}
 }
 barista.userData.torso.rotation.z=Math.sin(now*.003)*.025;barista.userData.head.rotation.y=Math.sin(now*.0015)*.12;barista.userData.legs[0].rotation.x=Math.sin(now*.002)*.025;for(const c of customers){if(c.status==='walking'){c.obj.position.y=.025+Math.abs(Math.sin(c.walkPhase||0))*.035}else{c.obj.position.y=Math.sin(now*.002+c.table)*.012;c.obj.userData.torso.rotation.z=Math.sin(now*.002+c.table)*.012}}acc+=dt;if(acc>=1){acc-=1;update()}}renderer.render(scene,camera)}
-requestAnimationFrame(animate);
+updateSky();requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;frameCafe();camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(500,Number(s.cash)||0);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
 update();
