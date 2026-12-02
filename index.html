@@ -99,11 +99,12 @@ const path=new THREE.Mesh(new THREE.PlaneGeometry(3.35,15),M(0xe5cbbd));path.rot
 for(let x of [-1.72,1.72]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.035,15),M(0xc69f9e));edge.position.set(x,.025,14);scene.add(edge)}
 function shrub(x,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),M(i%2?0x648b67:0x789c70));b.position.set((i-2)*.34,.38+(i%2)*.12,(i%2)*.12);g.add(b)}g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g)}
 for(let z=9.5;z<=20;z+=2.5){shrub(-7.8,z,.85);shrub(7.8,z,.85)}
-// Vegetação a envolver o edifício: laterais e jardim traseiro.
-for(let z=-6;z<=9;z+=2.5){shrub(-8.15,z,.88);shrub(8.15,z,.88)}
-for(let x=-7.5;x<=7.5;x+=2.5){shrub(x,-8.8,.82)}
-tree(-9.7,2.4,.95);tree(9.7,7.2,.92);tree(-8.9,-6.8,.82);tree(8.9,-6.7,.86);
-flowerPatch(-9.1,7.4);flowerPatch(9.1,13.4);flowerPatch(-5.7,-8.7);flowerPatch(5.5,-8.6);
+// Vegetação exterior: manter uma faixa livre entre o edifício e os canteiros.
+ // As paredes laterais ficam em x = +/-8.4; nenhum arbusto ou tronco ocupa essa faixa.
+for(let z=-6;z<=5;z+=2.5){shrub(-9.55,z,.82);shrub(9.55,z,.82)}
+for(let x=-7.5;x<=7.5;x+=2.5){shrub(x,-9.25,.78)}
+tree(-10.25,2.4,.88);tree(10.25,2.4,.88);tree(-10.25,-6.8,.82);tree(10.25,-6.7,.82);
+flowerPatch(-9.8,7.4);flowerPatch(9.8,7.4);flowerPatch(-5.7,-9.4);flowerPatch(5.5,-9.4);
 // Árvores arredondadas, canteiros irregulares e pedras no caminho.
 function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.27*s,1.35*s,7),M(0x91694e));trunk.position.set(x,.67*s,z);trunk.castShadow=true;scene.add(trunk);for(const [dx,dy,dz,r,col] of [[0,1.55,0,.78,0x78a878],[-.42,1.38,.12,.55,0x8dbb86],[.4,1.43,-.1,.57,0x6f9b72],[0,1.92,.1,.53,0x9abd87]]){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1),M(col));crown.position.set(x+dx*s,dy*s,z+dz*s);crown.castShadow=true;scene.add(crown)}}
 tree(-6.5,17.4,1.18);tree(6.6,17.8,1.08);tree(-7,11.1,.78);tree(7,11.3,.82);
