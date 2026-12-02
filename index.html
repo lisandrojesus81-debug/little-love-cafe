@@ -114,14 +114,34 @@ const barista=makePerson(0xf1b4cf,true);barista.position.set(0,.38,-6.65);barist
 const server=makePerson(0x9c83b9,true);server.position.set(2.4,0,-4.45);server.scale.setScalar(.96);scene.add(server);
 const tray=new THREE.Group();box(0,0,0,.52,.055,.34,0x9a6b55,tray);cyl(0,.12,0,.085,.12,0xfff0df,tray);cyl(.02,.19,0,.06,.035,0x9a5d77,tray);tray.position.set(0,1.02,.12);server.add(tray);tray.visible=false;
 function makeTray(worker){const t=new THREE.Group();box(0,0,0,.52,.055,.34,0x9a6b55,t);cyl(0,.12,0,.085,.12,0xfff0df,t);cyl(.02,.19,0,.06,.035,0x9a5d77,t);t.position.set(0,1.02,.12);worker.add(t);t.visible=false;return t}
-const helperA=makePerson(0x86b9a6,true);helperA.position.set(-4.25,0,-3.65);helperA.scale.setScalar(1.18);scene.add(helperA);
-const helperB=makePerson(0xe6a66f,true);helperB.position.set(4.25,0,-3.65);helperB.scale.setScalar(1.18);scene.add(helperB);
+const helperA=makePerson(0x86b9a6,true);helperA.position.set(-6.25,0,4.65);helperA.scale.setScalar(1.42);scene.add(helperA);
+const helperB=makePerson(0xe6a66f,true);helperB.position.set(6.25,0,4.65);helperB.scale.setScalar(1.42);scene.add(helperB);
 const helperTrayA=makeTray(helperA),helperTrayB=makeTray(helperB);
-for(const w of [helperA,helperB]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.12,12),M(0xfff5fa));cap.position.y=1.32;w.add(cap);const badge=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),M(0xffd98a));badge.position.set(0,.62,.24);w.add(badge)}
+function staffLabel(worker,label,color){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(8,8,496,112,30);ctx.fill();
+ ctx.strokeStyle='#fff7fb';ctx.lineWidth=8;ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,66);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ tag.position.set(0,2.15,0);tag.scale.set(1.55,.39,1);worker.add(tag);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.25,.28,.16,12),M(0xfff5fa));cap.position.y=1.48;worker.add(cap);
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.045,12),M(0xfff5fa));brim.position.y=1.41;worker.add(brim);
+ const badge=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),M(0xffd98a));badge.position.set(0,.7,.31);worker.add(badge);
+ for(const side of [-1,1]){
+  const arm=box(side*.29,.61,.015,.14,.43,.15,color,worker);arm.rotation.z=side*-.12;
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xe9bd9a));hand.position.set(side*.3,.38,.04);worker.add(hand);
+ }
+}
+staffLabel(helperA,'EQUIPA 1','#6b9d88');staffLabel(helperB,'EQUIPA 2','#c27c4e');
+for(const [x,col] of [[-6.25,0x9bc7ad],[6.25,0xf0c18c]]){
+ const pad=new THREE.Mesh(new THREE.CircleGeometry(.72,32),M(col));pad.rotation.x=-Math.PI/2;pad.position.set(x,.055,4.65);scene.add(pad);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),M(0xfff0f5));rim.rotation.x=Math.PI/2;rim.position.set(x,.065,4.65);scene.add(rim);
+}
 const deliveryTeam=[
  {obj:server,home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle'},
- {obj:helperA,home:new THREE.Vector3(-4.25,0,-3.65),tray:helperTrayA,target:null,phase:'idle'},
- {obj:helperB,home:new THREE.Vector3(4.25,0,-3.65),tray:helperTrayB,target:null,phase:'idle'}
+ {obj:helperA,home:new THREE.Vector3(-6.25,0,4.65),tray:helperTrayA,target:null,phase:'idle'},
+ {obj:helperB,home:new THREE.Vector3(6.25,0,4.65),tray:helperTrayB,target:null,phase:'idle'}
 ];
 const baristaHat=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.13,12),M(0xfff5fa));baristaHat.position.set(0,1.31,0);barista.add(baristaHat);
 const hatPom=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xf2c5d8));hatPom.position.set(0,1.42,0);barista.add(hatPom);
