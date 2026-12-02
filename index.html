@@ -231,7 +231,7 @@ for(const worker of deliveryTeam){
    if(worker.phase==='assist'){worker.phase='work';worker.workTimer=4.5;worker.tray.visible=false;toast(worker.label+' está a preparar o pedido!');}
    else if(worker.phase==='out'){
     const guest=worker.target;cash+=guest.food.price;stars++;scene.remove(guest.obj);customers=customers.filter(v=>v!==guest);if(selected===guest)selected=null;toast('💶 Pagamento recebido! '+guest.food.price+'€ adicionados ao caixa. ✨');worker.phase='back';update();
-   }else{worker.target=null;worker.phase='idle';worker.tray.visible=false}
+   }else if(worker.phase==='work'){}else{worker.target=null;worker.phase='idle';worker.tray.visible=false}
   }else{
    delta.normalize();worker.obj.rotation.y=Math.atan2(delta.x,delta.z);worker.obj.position.addScaledVector(delta,Math.min(dist,2.65*dt));worker.obj.userData.legs[0].rotation.x=Math.sin(now*.012)*.48;worker.obj.userData.legs[1].rotation.x=-Math.sin(now*.012)*.48;
   }
