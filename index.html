@@ -31,7 +31,7 @@ button:disabled{opacity:.45}
 <div id="game"></div>
 <div class="top">
  <div class="pill brand">☕ Little Love Café</div>
- <div class="pill">💰 <span id="cash">120</span>€</div>
+ <div class="pill">💰 <span id="cash">500</span>€</div>
  <div class="pill">⭐ <span id="stars">0</span></div>
  <div class="pill">🕒 <span id="time">08:00</span></div>
 </div>
@@ -42,7 +42,7 @@ button:disabled{opacity:.45}
  <button id="menuBtn">📖 Receitas</button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
 </div>
 <div id="book"><div class="bookcard"><h2>📖 Livro de receitas</h2><p class="muted">Cada receita tem ingredientes, tempo de preparação e preço de venda.</p><div id="recipes"></div><button class="alt" id="closeBook" style="width:100%;margin-top:12px">Fechar</button></div></div>
-<div id="start"><div class="startcard"><div class="cup">☕🌷</div><h1>Little Love Café</h1><p>O teu pequeno café está prestes a abrir! Recebe clientes, prepara receitas deliciosas e transforma este cantinho num lugar especial.</p><p style="margin:8px 0;color:#9a6686"><b>🎁 Oferta de boas-vindas: 300 moedas para começares!</b></p><p><b>Um mundo pequenino, feito com carinho. ❤️</b></p><button id="play">ABRIR O CAFÉ</button></div></div>
+<div id="start"><div class="startcard"><div class="cup">☕🌷</div><h1>Little Love Café</h1><p>O teu pequeno café está prestes a abrir! Recebe clientes, prepara receitas deliciosas e transforma este cantinho num lugar especial.</p><p style="margin:8px 0;color:#9a6686"><b>🎁 Oferta de boas-vindas: 500 moedas para começares!</b></p><p><b>Um mundo pequenino, feito com carinho. ❤️</b></p><button id="play">ABRIR O CAFÉ</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script>
 (()=>{
@@ -96,7 +96,7 @@ for(let x of [.8,1.35,1.9]){cyl(x,1.34,-5.45,.16,.22,0xfff5f2);cyl(x,1.47,-5.45,
 // Flores e pequenos corações decorativos.
 function blossom(x,y,z,color){for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(color));p.position.set(x+Math.cos(a)*.12,y,z+Math.sin(a)*.12);scene.add(p)}let mid=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0xffdf8d));mid.position.set(x,y,z);scene.add(mid)}
 for(let p of [[-7,1.5,0xf1a9c5],[7,1.5,0xf1a9c5],[-5,1.7,0xffe0a6],[5,1.7,0xffe0a6]])blossom(p[0],p[1],-7.25,p[2]);
-let cash=300,stars=0,minute=480,day=1,customers=[],selected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
+let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
 const foods=[{name:'Espresso',icon:'☕',cost:2,price:5,seconds:5},{name:'Cappuccino',icon:'🥛',cost:3,price:7,seconds:7},{name:'Croissant',icon:'🥐',cost:2,price:6,seconds:5},{name:'Bolo de morango',icon:'🍰',cost:3,price:8,seconds:8},{name:'Sanduíche',icon:'🥪',cost:4,price:10,seconds:9}];
 function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),1900)}
 function freeSpot(){return tableSpots.findIndex((p,i)=>!customers.some(c=>c.table===i))}
@@ -115,7 +115,7 @@ $('menuBtn').onclick=openBook;$('closeBook').onclick=()=>$('book').classList.rem
 $('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.name}</b><div class="muted">Ingredientes ${f.cost}€ · ${f.seconds}s · Venda ${f.price}€</div></div></div>`).join('');
 $('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
 $('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
-$('play').onclick=()=>{$('start').style.display='none';gameStarted=true;spawn();spawn();update();toast('O café está aberto! Bom trabalho ❤️')};
+$('play').onclick=()=>{cash=Math.max(500,cash);$('start').style.display='none';gameStarted=true;spawn();spawn();update();toast('O café está aberto! Tens 500 moedas para começar ❤️')};
 function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){selected=c;update()}}}
 renderer.domElement.addEventListener('pointerdown',selectAt);
 let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.04:.96);camera.lookAt(0,0,0)},{passive:true});
@@ -124,7 +124,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){le
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){minute+=dt*.05;if(minute>=1440){minute=480;day++}spawnClock+=dt;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?7:(h>=12&&h<15)?5:(h>=17&&h<20)?6:12;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;let distance=d.length();if(distance<.16){c.status='seated';c.obj.userData.legs.forEach(l=>l.rotation.x=0);c.obj.position.y=0;if(selected===c)update()}else{d.normalize();const targetAngle=Math.atan2(d.x,d.z);let angle=targetAngle-c.obj.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));c.obj.rotation.y+=angle*Math.min(1,dt*9);const step=Math.min(distance,5.2*dt);c.obj.position.addScaledVector(d,step);c.walkPhase=(c.walkPhase||0)+dt*8.5;const swing=Math.sin(c.walkPhase)*.58;c.obj.userData.legs[0].rotation.x=swing;c.obj.userData.legs[1].rotation.x=-swing;c.obj.userData.torso.rotation.z=Math.sin(c.walkPhase*2)*.035}}else if(c.status==='preparing'){c.progress-=dt;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'){c.wait+=dt*.07;if(c.wait>100){scene.remove(c.obj);customers=customers.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}barista.userData.torso.rotation.z=Math.sin(now*.003)*.025;barista.userData.head.rotation.y=Math.sin(now*.0015)*.12;for(const c of customers){if(c.status==='walking'){c.obj.position.y=.025+Math.abs(Math.sin(c.walkPhase||0))*.035}else{c.obj.position.y=Math.sin(now*.002+c.table)*.012;c.obj.userData.torso.rotation.z=Math.sin(now*.002+c.table)*.012}}acc+=dt;if(acc>=1){acc-=1;update()}}renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(300,s.cash??300);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
+try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=Math.max(500,Number(s.cash)||0);stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
 update();
 })();
 </script>
