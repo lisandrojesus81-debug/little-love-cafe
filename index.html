@@ -81,7 +81,7 @@ function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null}if(
 
 if(!window.THREE){$('start').innerHTML='<div class="startcard"><h1>Little Love Café</h1><p>Não foi possível carregar os gráficos 3D. Verifica a ligação à internet e tenta novamente.</p></div>';return}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf1dce8);scene.fog=new THREE.Fog(0xf1dce8,22,38);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);function frameCafe(){if(innerWidth<800&&innerHeight>innerWidth){camera.position.set(0,23,31)}else{camera.position.set(11,13,16)}camera.lookAt(0,0,0)}frameCafe();
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,140);function frameCafe(){const mobile=innerWidth<800&&innerHeight>innerWidth;if(mobile){camera.fov=64;camera.position.set(0,35,7.5)}else{camera.fov=48;camera.position.set(11,13,16)}camera.lookAt(0,0,0);camera.updateProjectionMatrix()}frameCafe();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xfff0f8,0x927c9a,1.35);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe1ef,1.35);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
