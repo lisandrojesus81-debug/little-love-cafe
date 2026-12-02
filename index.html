@@ -54,7 +54,7 @@ button:disabled{opacity:.45}
  <div class="pill">⭐ <span id="stars">0</span></div>
  <div class="pill">🕒 <span id="time">08:00</span></div>
 </div>
-<div class="hint">Toca num cliente para atender ✨</div>
+<div class="hint">Toca num cliente para atender ou num funcionário para dar ordens ✨</div>
 <div id="notice" class="notice"></div>
 <div id="panel" class="panel"></div>
 <div id="bottom">
@@ -139,9 +139,9 @@ for(const [x,col] of [[-2.15,0x9bc7ad],[2.15,0xf0c18c]]){
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),M(0xfff0f5));rim.rotation.x=Math.PI/2;rim.position.set(x,.065,5.65);scene.add(rim);
 }
 const deliveryTeam=[
- {obj:server,home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle'},
- {obj:helperA,home:new THREE.Vector3(-2.15,0,5.65),tray:helperTrayA,target:null,phase:'idle'},
- {obj:helperB,home:new THREE.Vector3(2.15,0,5.65),tray:helperTrayB,target:null,phase:'idle'}
+ {obj:server,label:'Funcionário do balcão',home:new THREE.Vector3(2.4,0,-4.45),tray,target:null,phase:'idle',active:true},
+ {obj:helperA,label:'Funcionária 1',home:new THREE.Vector3(-2.15,0,5.65),tray:helperTrayA,target:null,phase:'idle',active:false},
+ {obj:helperB,label:'Funcionário 2',home:new THREE.Vector3(2.15,0,5.65),tray:helperTrayB,target:null,phase:'idle',active:false}
 ];
 const baristaHat=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.13,12),M(0xfff5fa));baristaHat.position.set(0,1.31,0);barista.add(baristaHat);
 const hatPom=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xf2c5d8));hatPom.position.set(0,1.42,0);barista.add(hatPom);
@@ -156,14 +156,16 @@ for(let x of [.8,1.35,1.9]){cyl(x,1.34,-5.45,.16,.22,0xfff5f2);cyl(x,1.47,-5.45,
 // Flores e pequenos corações decorativos.
 function blossom(x,y,z,color){for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let p=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(color));p.position.set(x+Math.cos(a)*.12,y,z+Math.sin(a)*.12);scene.add(p)}let mid=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0xffdf8d));mid.position.set(x,y,z);scene.add(mid)}
 for(let p of [[-7,1.5,0xf1a9c5],[7,1.5,0xf1a9c5],[-5,1.7,0xffe0a6],[5,1.7,0xffe0a6]])blossom(p[0],p[1],-7.25,p[2]);
-let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
+let cash=500,stars=0,minute=480,day=1,customers=[],selected=null,staffSelected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
 const foods=[{name:'Espresso',icon:'☕',cost:2,price:5,seconds:5},{name:'Cappuccino',icon:'🥛',cost:3,price:7,seconds:7},{name:'Croissant',icon:'🥐',cost:2,price:6,seconds:5},{name:'Bolo de morango',icon:'🍰',cost:3,price:8,seconds:8},{name:'Sanduíche',icon:'🥪',cost:4,price:10,seconds:9}];
 function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),1900)}
 function freeSpot(){return tableSpots.findIndex((p,i)=>!customers.some(c=>c.table===i))}
 function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],food=foods[Math.floor(Math.random()*foods.length)];let c={table:spot,food,status:'walking',wait:0,progress:0,obj:makePerson(palette[Math.floor(Math.random()*palette.length)])};c.obj.position.set(-8,0,6.6);scene.add(c.obj);c.target=new THREE.Vector3(p[0],0,p[1]+.2);customers.push(c)}
 function status(s){return ({walking:'A caminho da mesa',seated:'Sentado · pronto para pedir',ordered:'Pedido recebido',preparing:'A preparar na cozinha…',ready:'Pronto — a equipa vai levar',serving:'Um funcionário está a caminho 🍽️'})[s]||s}
 function update(){ $('cash').textContent=cash;$('stars').textContent=stars;$('time').textContent=String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
-$('panel').classList.toggle('show',!!selected);if(!selected){$('panel').innerHTML='';return}
+$('panel').classList.toggle('show',!!selected||!!staffSelected);
+if(staffSelected){const w=staffSelected;const state=w.phase==='out'?'A entregar um pedido 🍽️':w.phase==='back'?'A regressar ao posto':w.active?'Disponível · à espera de pedidos':'Em pausa';$('panel').innerHTML=`<h2>👩‍🍳 ${w.label}</h2><div class="muted">Estado: <b>${state}</b></div><p class="muted">Toca no botão para dar uma ordem à tua equipa. Quando estiver a trabalhar, vai buscar pedidos prontos e entrega-os automaticamente nas mesas.</p><div class="actions" id="staffActions"></div>`;const a=$('staffActions');addButton(a,w.active?'⏸️ Pôr em pausa':'▶️ Começar a trabalhar',()=>{w.active=!w.active;toast(w.active?(w.label+' começou a trabalhar!'):(w.phase==='idle'?'A equipa entrou em pausa.':'Vai terminar a entrega e depois ficará em pausa.'));update()});addButton(a,'Fechar',()=>{staffSelected=null;update()});return}
+if(!selected){$('panel').innerHTML='';return}
 $('panel').innerHTML=`<h2>Cliente do café</h2><div class="muted">${status(selected.status)} · ${selected.food.icon} ${selected.food.name}</div><div class="muted" style="margin-top:6px">Paciência: ${Math.max(0,100-Math.floor(selected.wait))}%</div><div class="actions" id="customerActions"></div>`;
 let a=$('customerActions');if(selected.status==='seated'){addButton(a,'📝 Anotar pedido',()=>{selected.status='ordered';toast('Pedido anotado!');update()})}
 if(selected.status==='ordered'){addButton(a,'👩‍🍳 Ir para a cozinha',()=>openKitchen(selected))}
@@ -207,14 +209,14 @@ $('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.nam
 $('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
 $('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
 $('play').onclick=()=>{cash=Math.max(500,cash);$('start').style.display='none';gameStarted=true;spawn();spawn();spawn();update();toast('O café está aberto! Tens 500 moedas e uma equipa pronta para servir ❤️')};
-function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){selected=c;update()}}}
+function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);const staffHits=ray.intersectObjects(deliveryTeam.map(w=>w.obj),true);if(staffHits.length){let root=staffHits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;const worker=deliveryTeam.find(w=>w.obj===root);if(worker){selected=null;staffSelected=worker;update();return}}let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){staffSelected=null;selected=c;update()}}}
 renderer.domElement.addEventListener('pointerdown',selectAt);
 let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.04:.96);camera.lookAt(0,0,0)},{passive:true});
 let touchX=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.abs(e.touches[0].clientX-e.touches[1].clientX);else touchX=e.touches[0].clientX},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){let d=Math.abs(e.touches[0].clientX-e.touches[1].clientX);if(pinch){camera.position.multiplyScalar(d>pinch?.99:1.01);camera.lookAt(0,0,0)}pinch=d}},{passive:true});
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){minute+=dt*.05;if(minute>=1440){minute=480;day++}spawnClock+=dt;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?25:(h>=12&&h<15)?23:(h>=17&&h<20)?27:45;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;let distance=d.length();if(distance<.16){c.status='seated';c.obj.userData.legs.forEach(l=>l.rotation.x=0);c.obj.position.y=0;if(selected===c)update()}else{d.normalize();const targetAngle=Math.atan2(d.x,d.z);let angle=targetAngle-c.obj.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));c.obj.rotation.y+=angle*Math.min(1,dt*9);const step=Math.min(distance,1.85*dt);c.obj.position.addScaledVector(d,step);c.walkPhase=(c.walkPhase||0)+dt*5.8;const swing=Math.sin(c.walkPhase)*.58;c.obj.userData.legs[0].rotation.x=swing;c.obj.userData.legs[1].rotation.x=-swing;c.obj.userData.torso.rotation.z=Math.sin(c.walkPhase*2)*.035}}else if(c.status==='preparing'){c.progress-=dt;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'||c.status==='serving'){c.wait+=dt*.035;if(c.wait>220){scene.remove(c.obj);customers=customers.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}
 for(const worker of deliveryTeam){
- if(worker.phase==='idle'){
+ if(worker.phase==='idle'&&worker.active){
   const guest=customers.find(c=>c.status==='ready'&&!deliveryTeam.some(w=>w.target===c));
   if(guest){worker.target=guest;worker.phase='out';guest.status='serving';worker.tray.visible=true;if(selected===guest)update()}
  }
