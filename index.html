@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#263a32"><title>Little Love Café</title>
+<style>
+:root{--cream:#fff5e7;--ink:#29352f;--green:#29483b;--gold:#e7b879;--pink:#e9a6a0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d9e3d4;color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:manipulation}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:absolute;top:env(safe-area-inset-top,8px);left:9px;right:9px;display:flex;gap:6px;align-items:center;justify-content:space-between;pointer-events:none}
+.pill{background:#fff8ebed;border:1px solid #fff;box-shadow:0 3px 14px #3a483322;border-radius:14px;padding:8px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.brand{font-family:Georgia,serif;font-size:16px;color:#29483b}
+#bottom{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+button{border:0;border-radius:14px;padding:12px 14px;font-weight:800;font-size:13px;background:var(--green);color:white;box-shadow:0 4px 12px #24372d33;cursor:pointer;touch-action:manipulation}
+button.alt{background:#fff5e7;color:#31483a;border:1px solid #fff}
+button:disabled{opacity:.45}
+.panel{position:absolute;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));background:#fff8edfa;border:1px solid #fff;border-radius:20px;padding:14px;box-shadow:0 10px 35px #2c403333;display:none;max-height:48vh;overflow:auto}
+.panel.show{display:block}.panel h2{font: bold 19px Georgia,serif;margin:0 0 7px;color:#29483b}.muted{color:#718078;font-size:12px;line-height:1.4}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:110px}
+.food{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #e8dfd2;gap:10px}.food:last-child{border:0}
+.food button{padding:9px 11px}.notice{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#29483b;color:#fff8ed;padding:10px 15px;border-radius:14px;font-size:13px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.notice.on{opacity:1}.hint{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:11px;color:#40584b;background:#fff8eacc;padding:6px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#start{position:absolute;inset:0;background:linear-gradient(#243c32aa,#243c32dd),#6c8872;display:flex;align-items:center;justify-content:center;padding:24px}
+.startcard{width:min(420px,100%);background:#fff5e7;border-radius:28px;padding:24px;text-align:center;box-shadow:0 20px 70px #17271d66}
+.startcard .cup{font-size:54px}.startcard h1{font: bold 34px Georgia,serif;color:#29483b;margin:4px 0}.startcard p{color:#627267;line-height:1.5;font-size:14px}.startcard button{width:100%;padding:15px;font-size:15px;margin-top:8px;background:#29483b}
+#book{position:absolute;inset:0;background:#1d3028aa;display:none;align-items:center;justify-content:center;padding:16px}#book.show{display:flex}.bookcard{background:#fff5e7;border-radius:22px;padding:18px;width:min(420px,100%);max-height:80vh;overflow:auto}
+@media(min-width:800px){.top{left:20px;right:20px}.panel{left:auto;right:20px;bottom:90px;width:340px}.hint{top:72px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="top">
+ <div class="pill brand">☕ Little Love Café</div>
+ <div class="pill">💰 <span id="cash">120</span>€</div>
+ <div class="pill">⭐ <span id="stars">0</span></div>
+ <div class="pill">🕒 <span id="time">08:00</span></div>
+</div>
+<div class="hint">Toca num cliente para atender ✨</div>
+<div id="notice" class="notice"></div>
+<div id="panel" class="panel"></div>
+<div id="bottom">
+ <button id="menuBtn">📖 Receitas</button><button class="alt" id="decorateBtn">🌷 Melhorias</button><button class="alt" id="saveBtn">💾 Guardar</button>
+</div>
+<div id="book"><div class="bookcard"><h2>📖 Livro de receitas</h2><p class="muted">Cada receita tem ingredientes, tempo de preparação e preço de venda.</p><div id="recipes"></div><button class="alt" id="closeBook" style="width:100%;margin-top:12px">Fechar</button></div></div>
+<div id="start"><div class="startcard"><div class="cup">☕🌷</div><h1>Little Love Café</h1><p>O teu pequeno café está prestes a abrir! Recebe clientes, prepara receitas deliciosas e transforma este cantinho num lugar especial.</p><p><b>Um mundo pequenino, feito com carinho. ❤️</b></p><button id="play">ABRIR O CAFÉ</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), mount=$('game');
+if(!window.THREE){$('start').innerHTML='<div class="startcard"><h1>Little Love Café</h1><p>Não foi possível carregar os gráficos 3D. Verifica a ligação à internet e tenta novamente.</p></div>';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc8d9cb);scene.fog=new THREE.Fog(0xc8d9cb,19,34);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(10,12,15);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff5df,0x758a76,2.1));
+const sun=new THREE.DirectionalLight(0xffe6c1,2.4);sun.position.set(-5,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(x,y,z,a,b,c,col,par=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),M(col));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;par.add(o);return o}
+function cyl(x,y,z,r,h,col,par=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16),M(col));o.position.set(x,y,z);o.castShadow=true;par.add(o);return o}
+const floor= new THREE.Mesh(new THREE.PlaneGeometry(19,18),M(0xd8c8a9));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// tiled floor
+for(let x=-8;x<9;x+=2)for(let z=-7;z<8;z+=2)box(x,.012,z,1.96,.025,1.96,((x+z)/2)%2?0xe5d6bd:0xd9c7a8);
+// walls, windows, counter and kitchen
+box(0,1.55,-7.7,17,.15,.25,0x72513d);box(-8.4,1.45,-1,.25,2.9,13.5,0x98775a);box(8.4,1.45,-1,.25,2.9,13.5,0x98775a);
+box(0,1.2,-7.6,17,2.4,.22,0x98775a);
+for(let x of [-6,-2,2,6]){box(x,2,-7.43,1.4,1.15,.06,0x9fc9c3);box(x,2.62,-7.43,1.52,.1,.1,0x624634);box(x,1.38,-7.43,1.52,.1,.1,0x624634)}
+box(0,.62,-5.7,5.7,1.05,1.2,0x79523a);box(0,1.18,-5.7,5.8,.14,1.25,0xe2b77f);
+box(-5,.75,-5.7,2.3,1.5,1.4,0x536d61);box(-5,1.53,-5.7,2.35,.13,1.45,0x3d493e);
+box(4,.55,-5.9,2.2,1.1,1.2,0xeee0c8);box(4,1.15,-5.9,2.2,.12,1.2,0x6a4835);
+function plant(x,z){cyl(x,.35,z,.3,.65,0xb97e58);let l=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),M(0x56815d));l.position.set(x,.85,z);l.scale.y=1.3;scene.add(l)}
+plant(-7,5);plant(7,5);plant(-7,-4);plant(7,-4);
+let tableSpots=[[-4,-1],[0,0],[4,-1],[-4,3],[0,4],[4,3]];
+function makeTable(x,z){cyl(x,.72,z,.62,.14,0x98633e);cyl(x,.36,z,.09,.65,0x624532);for(let a=0;a<4;a++){let q=a*Math.PI/2;box(x+Math.cos(q)*.86,.34,z+Math.sin(q)*.86,.32,.65,.32,0x9b6b48)}}
+tableSpots.forEach(p=>makeTable(...p));
+// hanging warm lamps
+for(let x of [-4,0,4]){cyl(x,2.75,-2,.12,.08,0x594637);let lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),M(0xffd88b));lamp.position.set(x,2.45,-2);scene.add(lamp)}
+const palette=[0xd98269,0x638db0,0xe1b35f,0x9879a8,0x669879,0xc17e9d];
+function makePerson(color,worker=false){let g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.53,10),M(color));torso.position.y=.56;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.21,12,10),M(0xe9bd9a));head.position.y=1;head.castShadow=true;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),M(0x49362c));hair.scale.set(1,.48,1);hair.position.set(0,1.12,0);g.add(hair);for(let s of [-1,1]){const leg=box(s*.105,.17,0,.12,.34,.14,0x39434a,g);leg.position.x=s*.105}if(worker){box(0,.57,.205,.31,.36,.04,0xf2e5ce,g)}return g}
+let cash=120,stars=0,minute=480,day=1,customers=[],selected=null,staff=0,tableBought=0,spawnClock=0,last=performance.now(),acc=0,gameStarted=false;
+const foods=[{name:'Espresso',icon:'☕',cost:2,price:5,seconds:5},{name:'Cappuccino',icon:'🥛',cost:3,price:7,seconds:7},{name:'Croissant',icon:'🥐',cost:2,price:6,seconds:5},{name:'Bolo de morango',icon:'🍰',cost:3,price:8,seconds:8},{name:'Sanduíche',icon:'🥪',cost:4,price:10,seconds:9}];
+function toast(t){$('notice').textContent=t;$('notice').classList.add('on');setTimeout(()=>$('notice').classList.remove('on'),1900)}
+function freeSpot(){return tableSpots.findIndex((p,i)=>!customers.some(c=>c.table===i))}
+function spawn(){let spot=freeSpot();if(spot<0)return;let p=tableSpots[spot],food=foods[Math.floor(Math.random()*foods.length)];let c={table:spot,food,status:'walking',wait:0,progress:0,obj:makePerson(palette[Math.floor(Math.random()*palette.length)])};c.obj.position.set(-8,0,6.6);scene.add(c.obj);c.target=new THREE.Vector3(p[0],0,p[1]+.2);customers.push(c)}
+function status(s){return ({walking:'A caminho da mesa',seated:'Sentado · pronto para pedir',ordered:'Pedido recebido',preparing:'A preparar na cozinha…',ready:'Pronto para entregar'})[s]||s}
+function update(){ $('cash').textContent=cash;$('stars').textContent=stars;$('time').textContent=String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+$('panel').classList.toggle('show',!!selected);if(!selected){$('panel').innerHTML='';return}
+$('panel').innerHTML=`<h2>Cliente do café</h2><div class="muted">${status(selected.status)} · ${selected.food.icon} ${selected.food.name}</div><div class="muted" style="margin-top:6px">Paciência: ${Math.max(0,100-Math.floor(selected.wait))}%</div><div class="actions" id="customerActions"></div>`;
+let a=$('customerActions');if(selected.status==='seated'){addButton(a,'📝 Anotar pedido',()=>{selected.status='ordered';toast('Pedido anotado!');update()})}
+if(selected.status==='ordered'){addButton(a,'👩‍🍳 Preparar pedido',()=>{if(cash<selected.food.cost){toast('Faltam moedas para os ingredientes.');return}cash-=selected.food.cost;selected.status='preparing';selected.progress=selected.food.seconds;toast('A preparar '+selected.food.name+'…');update()})}
+if(selected.status==='ready'){addButton(a,'🍽️ Entregar pedido',()=>{const earned=selected.food.price;cash+=earned;stars+=1;scene.remove(selected.obj);customers=customers.filter(c=>c!==selected);selected=null;toast('Pedido entregue! +'+earned+'€');update()})}
+}
+function addButton(parent,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.appendChild(b)}
+function openBook(){$('book').classList.add('show')}
+$('menuBtn').onclick=openBook;$('closeBook').onclick=()=>$('book').classList.remove('show');
+$('recipes').innerHTML=foods.map(f=>`<div class="food"><div><b>${f.icon} ${f.name}</b><div class="muted">Ingredientes ${f.cost}€ · ${f.seconds}s · Venda ${f.price}€</div></div></div>`).join('');
+$('decorateBtn').onclick=()=>{let cost=tableBought===0?45:75;if(cash<cost){toast('Ainda não tens moedas suficientes.');return}cash-=cost;let p=tableBought%2===0?[-6,1.5]:[6,1.5];tableSpots.push(p);makeTable(...p);tableBought++;toast('Uma nova mesa! Mais espaço para clientes.');update()};
+$('saveBtn').onclick=()=>{try{localStorage.setItem('littleLoveCafe',JSON.stringify({cash,stars,minute,day,tableBought}));toast('Progresso guardado neste iPhone!')}catch(e){toast('Não foi possível guardar neste navegador.')}};
+$('play').onclick=()=>{$('start').style.display='none';gameStarted=true;spawn();spawn();update();toast('O café está aberto! Bom trabalho ❤️')};
+function selectAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,camera);let hits=ray.intersectObjects(customers.map(c=>c.obj),true);if(hits.length){let root=hits[0].object;while(root.parent&&root.parent!==scene)root=root.parent;let c=customers.find(x=>x.obj===root);if(c){selected=c;update()}}}
+renderer.domElement.addEventListener('pointerdown',selectAt);
+let pinch=0;renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.04:.96);camera.lookAt(0,0,0)},{passive:true});
+let touchX=0;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch=Math.abs(e.touches[0].clientX-e.touches[1].clientX);else touchX=e.touches[0].clientX},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length===2){let d=Math.abs(e.touches[0].clientX-e.touches[1].clientX);if(pinch){camera.position.multiplyScalar(d>pinch?.99:1.01);camera.lookAt(0,0,0)}pinch=d}},{passive:true});
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(gameStarted){acc+=dt;while(acc>=1){acc-=1;minute+=0.05;if(minute>=1440){minute=480;day++}spawnClock++;let h=Math.floor(minute/60),rate=(h>=8&&h<11)?7:(h>=12&&h<15)?5:(h>=17&&h<20)?6:12;if(spawnClock>=rate){spawnClock=0;spawn()}for(let c of [...customers]){if(c.status==='walking'){let d=c.target.clone().sub(c.obj.position);d.y=0;if(d.length()<.22)c.status='seated';else{d.normalize();c.obj.position.addScaledVector(d,.045);c.obj.rotation.y=Math.atan2(d.x,d.z)}}else if(c.status==='preparing'){c.progress-=1;if(c.progress<=0){c.status='ready';toast(c.food.name+' está pronto!');if(selected===c)update()}}else if(c.status==='ordered'||c.status==='ready'){c.wait+=.07;if(c.wait>100){scene.remove(c.obj);customers=customers.filter(x=>x!==c);if(selected===c)selected=null;toast('Um cliente foi embora. Tenta ser mais rápido!')}}}update()}}
+customers.forEach(c=>{c.obj.position.y=Math.sin(now*.003+c.table)*.025});renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+try{let s=JSON.parse(localStorage.getItem('littleLoveCafe')||'null');if(s){cash=s.cash??cash;stars=s.stars??0;minute=s.minute??480;day=s.day??1;tableBought=s.tableBought??0;}}catch(e){}
+update();
+})();
+</script>
+</body></html>
