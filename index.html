@@ -76,7 +76,7 @@ for(let x of [-4,0,4]){cyl(x,2.75,-2,.12,.08,0x594637);let lamp=new THREE.Mesh(n
 const palette=[0xe99ab5,0x9b8bc7,0xf0c27b,0x8db7aa,0xd78eaa,0xb8a0d8];
 function makePerson(color,worker=false){let g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.53,10),M(color));torso.position.y=.56;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.21,12,10),M(0xe9bd9a));head.position.y=1;head.castShadow=true;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),M(0x49362c));hair.scale.set(1,.48,1);hair.position.set(0,1.12,0);g.add(hair);const legs=[];for(let s of [-1,1]){const leg=box(s*.105,.17,0,.12,.34,.14,0x39434a,g);leg.position.x=s*.105;legs.push(leg)}if(worker){box(0,.57,.205,.31,.36,.04,0xf2e5ce,g)}g.userData.legs=legs;g.userData.torso=torso;g.userData.head=head;return g}
 // A barista fica sempre atrás do balcão para dar vida ao café.
-const barista=makePerson(0xf1b4cf,true);barista.position.set(0,0,-6.65);barista.scale.setScalar(1.12);scene.add(barista);
+const barista=makePerson(0xf1b4cf,true);barista.position.set(0,.38,-6.65);barista.scale.setScalar(1.12);scene.add(barista);
 const baristaHat=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,.13,12),M(0xfff5fa));baristaHat.position.set(0,1.31,0);barista.add(baristaHat);
 const hatPom=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),M(0xf2c5d8));hatPom.position.set(0,1.42,0);barista.add(hatPom);
 // Balcão de pastelaria, toldo às riscas e detalhes dourados.
